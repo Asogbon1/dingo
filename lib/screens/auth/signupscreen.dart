@@ -1,9 +1,94 @@
 import 'package:flutter/material.dart';
-import 'homepage.dart'; // Imported to enable navigation to HomePage
-import 'loginscreen.dart'; // Imported to enable navigation targeting
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../main.dart'; // Import to access global supabase client
+import '../home/homepage.dart';
+import 'loginscreen.dart';
 
-class SignupScreen extends StatelessWidget {
+class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  // Form controllers
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _isPasswordObscured = true;
+
+  Future<void> _handleSignup() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final phone = _phoneController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in required fields (Email & Password)')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // Execute Supabase Auth Registration
+      await supabase.auth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'first_name': firstName,
+          'last_name': lastName,
+          'phone_number': phone,
+        },
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account created successfully!')),
+      );
+
+      // Navigate to HomePage
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    } on AuthException catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('An unexpected error occurred'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -12,15 +97,13 @@ class SignupScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        // Removed the bottom safe area padding so the purple card can slide completely to the screen base
         bottom: false,
         child: SingleChildScrollView(
-          // We removed the horizontal padding here so the purple container can expand edge-to-edge
           padding: const EdgeInsets.symmetric(vertical: 20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. Header Row (We wrapped this in Padding so the text still stays safe from screen edges)
+              // 1. Header Row
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
                 child: Row(
@@ -28,7 +111,6 @@ class SignupScreen extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: () {
-                        // This popUntil clears all stacked login pages and stops exactly at the first screen (WelcomeScreen)
                         Navigator.popUntil(context, (route) => route.isFirst);
                       },
                       child: const Padding(
@@ -41,7 +123,6 @@ class SignupScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 1),
-
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -68,13 +149,11 @@ class SignupScreen extends StatelessWidget {
                 ),
               ),
 
-              // This pushes the purple container down further. Increased from 45 to 70!
               const SizedBox(height: 150),
 
               // 2. The Big Edge-to-Edge Purple Container
               Container(
                 width: double.infinity,
-                // Added 24px internal horizontal padding so your text inputs stay clean inside the card
                 padding: const EdgeInsets.only(
                   left: 24.0,
                   right: 24.0,
@@ -86,57 +165,59 @@ class SignupScreen extends StatelessWidget {
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(62),
                     topRight: Radius.circular(62),
-                    // Removed the bottom corner rounding so it blends seamlessly into the bottom edge
                   ),
                 ),
                 child: Column(
                   children: [
                     // Email Input
-                    _buildInputField(Icons.email_outlined, "Enter Your Email"),
+                    _buildInputField(
+                      controller: _emailController,
+                      icon: Icons.email_outlined,
+                      hint: "Enter Your Email",
+                      keyboardType: TextInputType.emailAddress,
+                    ),
                     const SizedBox(height: 16),
 
                     // Password Input
                     _buildInputField(
-                      Icons.lock_outline,
-                      "Enter Your Password",
+                      controller: _passwordController,
+                      icon: Icons.lock_outline,
+                      hint: "Enter Your Password",
                       isPassword: true,
                     ),
                     const SizedBox(height: 16),
 
                     // Firstname Input
                     _buildInputField(
-                      Icons.person_outline,
-                      "Enter Your Firstname",
+                      controller: _firstNameController,
+                      icon: Icons.person_outline,
+                      hint: "Enter Your Firstname",
                     ),
                     const SizedBox(height: 16),
 
                     // Lastname Input
                     _buildInputField(
-                      Icons.person_outline,
-                      "Enter Your Lastname",
+                      controller: _lastNameController,
+                      icon: Icons.person_outline,
+                      hint: "Enter Your Lastname",
                     ),
                     const SizedBox(height: 16),
 
                     // Phone Number Input
                     _buildInputField(
-                      Icons.phone_outlined,
-                      "Enter Your Phone Number",
+                      controller: _phoneController,
+                      icon: Icons.phone_outlined,
+                      hint: "Enter Your Phone Number",
+                      keyboardType: TextInputType.phone,
                     ),
                     const SizedBox(height: 24),
 
-                    // White Signup Button (Navigates to HomePage)
+                    // White Signup Button
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const HomePage(),
-                            ),
-                          );
-                        },
+                        onPressed: _isLoading ? null : _handleSignup,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: brandPurple,
@@ -144,13 +225,22 @@ class SignupScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(25),
                           ),
                         ),
-                        child: const Text(
-                          "Signup",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: brandPurple,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                "Signup",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -178,10 +268,8 @@ class SignupScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Google button stays default white
                         _buildSocialButton('G'),
                         const SizedBox(width: 16),
-                        // Facebook button gets a custom blue background and white letter text
                         _buildSocialButton(
                           'f',
                           backgroundColor: const Color(0xFF1877F2),
@@ -195,18 +283,16 @@ class SignupScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Changed this style color to Colors.black
                         const Text(
                           "Already have an account? ",
                           style: TextStyle(
-                            color: Colors.black,
+                            color: Colors.white70,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         GestureDetector(
                           onTap: () {
-                            // Replaces route with LoginScreen cleanly
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
@@ -216,7 +302,6 @@ class SignupScreen extends StatelessWidget {
                           },
                           child: const Text(
                             "Login",
-                            // Keep Login white/bold so it pops beautifully against the purple card
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -236,25 +321,37 @@ class SignupScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInputField(
-    IconData icon,
-    String hint, {
+  Widget _buildInputField({
+    required TextEditingController controller,
+    required IconData icon,
+    required String hint,
     bool isPassword = false,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return TextField(
-      obscureText: isPassword,
+      controller: controller,
+      obscureText: isPassword ? _isPasswordObscured : false,
+      keyboardType: keyboardType,
       decoration: InputDecoration(
         filled: true,
         fillColor: Colors.white,
         prefixIcon: Icon(icon, color: Colors.black45, size: 20),
-        suffixIcon:
-            isPassword
-                ? const Icon(
-                  Icons.visibility_off_outlined,
+        suffixIcon: isPassword
+            ? IconButton(
+                icon: Icon(
+                  _isPasswordObscured
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   color: Colors.black45,
                   size: 20,
-                )
-                : null,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isPasswordObscured = !_isPasswordObscured;
+                  });
+                },
+              )
+            : null,
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
@@ -266,7 +363,6 @@ class SignupScreen extends StatelessWidget {
     );
   }
 
-  // Updated helper with options for background and text colors
   Widget _buildSocialButton(
     String label, {
     Color backgroundColor = Colors.white,

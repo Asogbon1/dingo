@@ -1,16 +1,37 @@
 import 'package:flutter/material.dart';
-import 'signupscreen.dart';
-import 'loginscreen.dart';
-import 'dashboardscreen.dart';
-import 'homepage.dart';
-import 'profilescreen.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/screens/auth/signupscreen.dart';
+import 'package:dingo/screens/auth/loginscreen.dart';
+import 'package:dingo/screens/home/dashboardscreen.dart';
+import 'package:dingo/screens/home/homepage.dart';
 
-void main() {
-  runApp(const LegalApp());
+void main() async {
+  // Ensure Flutter engine bindings are initialized
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: 'https://txojgwyazdudzfhuqvsu.supabase.co',
+    anonKey: 'sb_publishable_yNh65aDQD8Mvs7CKk2YmAQ_hYGA6UUu',
+  );
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+      ],
+      child: const DingoApp(),
+    ),
+  );
 }
 
-class LegalApp extends StatelessWidget {
-  const LegalApp({super.key});
+// Global reference for easy database access
+final supabase = Supabase.instance.client;
+
+class DingoApp extends StatelessWidget {
+  const DingoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +47,17 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Storing your custom Figma purple color in a clean variable
+    // 1. Auth Persistence Check: Redirect if session exists
+    final session = supabase.auth.currentSession;
+    if (session != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        );
+      });
+    }
+
     const Color brandPurple = Color(0xFF8B68F0);
 
     return Scaffold(
@@ -39,31 +70,38 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Spacer(),
-              // Top illustration asset image
+              // Top illustration asset
               Center(
                 child: Image.asset(
                   'assets/onboardingimage.jpg',
                   height: 250,
                   fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 200,
+                    width: 200,
+                    decoration: BoxDecoration(
+                      color: brandPurple.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.fastfood_rounded, size: 80, color: brandPurple),
+                  ),
                 ),
               ),
               const Spacer(),
 
-              // Main Heading Text with your brand purple
               const Text(
                 "Let’s Get Started",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,
-                  color: brandPurple, // Your new exact color!
+                  color: brandPurple,
                 ),
               ),
               const SizedBox(height: 12),
 
-              // Subtitle Text
               const Text(
-                "Quick, Reliable, And Accurate Legal Guidance",
+                "Quick, Reliable, And Delicious Food Delivered Fast",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -79,7 +117,6 @@ class WelcomeScreen extends StatelessWidget {
                 height: 56,
                 child: ElevatedButton(
                   onPressed: () {
-                    // Added navigation routing to push the user to the Login Screen!
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -88,7 +125,7 @@ class WelcomeScreen extends StatelessWidget {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: brandPurple, // Your new exact color!
+                    backgroundColor: brandPurple,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
@@ -116,7 +153,7 @@ class WelcomeScreen extends StatelessWidget {
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: brandPurple, // Your new exact color!
+                    foregroundColor: brandPurple,
                     side: const BorderSide(color: brandPurple, width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),

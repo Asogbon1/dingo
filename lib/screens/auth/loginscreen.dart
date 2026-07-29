@@ -1,9 +1,77 @@
 import 'package:flutter/material.dart';
-import 'homepage.dart'; // Imported to enable navigation to HomePage
-import 'signupscreen.dart'; // Imported to enable navigation linking
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../main.dart'; // Import to access global supabase client
+import '../home/homepage.dart';
+import 'signupscreen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  // Controllers
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _isPasswordObscured = true;
+
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter both email and password')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // Execute Supabase Auth Password Login
+      await supabase.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      // Clear route stack and navigate to HomePage
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+        (route) => false,
+      );
+    } on AuthException catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('An unexpected error occurred'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -12,8 +80,7 @@ class LoginScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        bottom:
-            false, // Allows the purple container to slide all the way to the screen base
+        bottom: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 20.0),
           child: Column(
@@ -39,7 +106,6 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 1),
-
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -66,7 +132,7 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
 
-              // Spacing pushing the container down, mirroring your signup layout
+              // Spacing pushing the container down
               const SizedBox(height: 360),
 
               // 2. The Big Edge-to-Edge Purple Container
@@ -88,30 +154,29 @@ class LoginScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     // Email Input
-                    _buildInputField(Icons.email_outlined, "Enter Your Email"),
+                    _buildInputField(
+                      controller: _emailController,
+                      icon: Icons.email_outlined,
+                      hint: "Enter Your Email",
+                      keyboardType: TextInputType.emailAddress,
+                    ),
                     const SizedBox(height: 16),
 
                     // Password Input
                     _buildInputField(
-                      Icons.lock_outline,
-                      "Enter Your Password",
+                      controller: _passwordController,
+                      icon: Icons.lock_outline,
+                      hint: "Enter Your Password",
                       isPassword: true,
                     ),
                     const SizedBox(height: 24),
 
-                    // White Login Button (Navigates to HomePage)
+                    // White Login Button
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const HomePage(),
-                            ),
-                          );
-                        },
+                        onPressed: _isLoading ? null : _handleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: brandPurple,
@@ -119,13 +184,22 @@ class LoginScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(25),
                           ),
                         ),
-                        child: const Text(
-                          "Login",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: brandPurple,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                "Login",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -187,7 +261,7 @@ class LoginScreen extends StatelessWidget {
                         const Text(
                           "Don't have an account? ",
                           style: TextStyle(
-                            color: Colors.black,
+                            color: Colors.white70,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -223,25 +297,37 @@ class LoginScreen extends StatelessWidget {
   }
 
   // Input Field Helper Method
-  Widget _buildInputField(
-    IconData icon,
-    String hint, {
+  Widget _buildInputField({
+    required TextEditingController controller,
+    required IconData icon,
+    required String hint,
     bool isPassword = false,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return TextField(
-      obscureText: isPassword,
+      controller: controller,
+      obscureText: isPassword ? _isPasswordObscured : false,
+      keyboardType: keyboardType,
       decoration: InputDecoration(
         filled: true,
         fillColor: Colors.white,
         prefixIcon: Icon(icon, color: Colors.black45, size: 20),
-        suffixIcon:
-            isPassword
-                ? const Icon(
-                  Icons.visibility_off_outlined,
+        suffixIcon: isPassword
+            ? IconButton(
+                icon: Icon(
+                  _isPasswordObscured
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   color: Colors.black45,
                   size: 20,
-                )
-                : null,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isPasswordObscured = !_isPasswordObscured;
+                  });
+                },
+              )
+            : null,
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(vertical: 16),

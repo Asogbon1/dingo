@@ -1,0 +1,458 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:dingo/main.dart';
+import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/widgets/floating_nav_bar.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  void _showOrderDetails(BuildContext context, OrderItem order, Color brandPurple) {
+    final bool canCancel = order.status != 'Cancelled' &&
+        DateTime.now().difference(order.dateTime).inSeconds <= 120;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      backgroundColor: Colors.white,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: const EdgeInsets.all(20),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.75,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Order #${order.id.substring(order.id.length > 6 ? order.id.length - 6 : 0)}",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} at ${order.dateTime.hour}:${order.dateTime.minute.toString().padLeft(2, '0')}",
+                    style: const TextStyle(color: Colors.black45, fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Status Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: order.status == 'Cancelled'
+                          ? Colors.red.withOpacity(0.1)
+                          : brandPurple.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          order.status == 'Cancelled'
+                              ? Icons.cancel_outlined
+                              : Icons.access_time_filled,
+                          size: 16,
+                          color: order.status == 'Cancelled' ? Colors.red : brandPurple,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          order.status,
+                          style: TextStyle(
+                            color: order.status == 'Cancelled' ? Colors.red : brandPurple,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+                  const Text(
+                    "Items Ordered",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Flexible Items List
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: order.items.length,
+                      itemBuilder: (context, index) {
+                        dynamic dynamicItem = order.items[index];
+
+                        String name = "Food Item";
+                        if (dynamicItem is Map) {
+                          name = dynamicItem['title'] ?? dynamicItem['name'] ?? dynamicItem['food']?['name'] ?? name;
+                        } else {
+                          try { name = dynamicItem.foodItem.name; } catch (_) {
+                            try { name = dynamicItem.food.name; } catch (_) {
+                              try { name = dynamicItem.title; } catch (_) {
+                                try { name = dynamicItem.name; } catch (_) {}
+                              }
+                            }
+                          }
+                        }
+
+                        double price = 0.0;
+                        if (dynamicItem is Map) {
+                          price = ((dynamicItem['price'] ?? dynamicItem['unitPrice'] ?? 0) as num).toDouble();
+                        } else {
+                          try { price = (dynamicItem.foodItem.price as num).toDouble(); } catch (_) {
+                            try { price = (dynamicItem.food.price as num).toDouble(); } catch (_) {
+                              try { price = (dynamicItem.price as num).toDouble(); } catch (_) {
+                                try { price = (dynamicItem.unitPrice as num).toDouble(); } catch (_) {}
+                              }
+                            }
+                          }
+                        }
+
+                        final int qty = dynamicItem.quantity ?? 1;
+
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  "${qty}x  $name",
+                                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                "\$${(price * qty).toStringAsFixed(2)}",
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const Divider(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text("Total Paid", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(
+                        "\$${order.totalAmount.toStringAsFixed(2)}",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          color: brandPurple,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (canCancel) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.red),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                        label: const Text(
+                          "Cancel Order (Within 2 Mins)",
+                          style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                        ),
+                        onPressed: () {
+                          Provider.of<CartProvider>(context, listen: false).cancelOrder(order.id);
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Order cancelled successfully."),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const Color brandPurple = Color(0xFF8B68F0);
+
+    // Dynamic User metadata
+    final User? user = supabase.auth.currentUser;
+    final userMeta = user?.userMetadata;
+    final String firstName = userMeta?['first_name'] ?? '';
+    final String lastName = userMeta?['last_name'] ?? '';
+    final String userEmail = user?.email ?? 'user@dingo.app';
+
+    final String displayName = ('$firstName $lastName').trim().isNotEmpty
+        ? '$firstName $lastName'.trim()
+        : (userMeta?['full_name'] ?? 'Chief Dlamini');
+
+    return Scaffold(
+      extendBody: true,
+      backgroundColor: const Color(0xFFFDFBFD),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Profile",
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: brandPurple,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                    tooltip: "Log Out",
+                    onPressed: () async {
+                      await supabase.auth.signOut();
+                      if (!context.mounted) return;
+                      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // User Info Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: brandPurple.withOpacity(0.15),
+                      child: const Icon(Icons.person, color: brandPurple, size: 36),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            userEmail,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 28),
+
+              // My Orders Section Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "My Orders",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Consumer<CartProvider>(
+                    builder: (context, cart, child) => Text(
+                      "${cart.orders.length} Total",
+                      style: const TextStyle(color: Colors.black45, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Orders List
+              Consumer<CartProvider>(
+                builder: (context, cart, child) {
+                  if (cart.orders.isEmpty) {
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.03),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 54,
+                            color: brandPurple.withOpacity(0.4),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            "No orders placed yet",
+                            style: TextStyle(
+                              color: Colors.black54,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: cart.orders.length,
+                    itemBuilder: (context, index) {
+                      final order = cart.orders[index];
+                      final isCancelled = order.status == 'Cancelled';
+
+                      return GestureDetector(
+                        onTap: () => _showOrderDetails(context, order, brandPurple),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isCancelled
+                                      ? Colors.red.withOpacity(0.1)
+                                      : brandPurple.withOpacity(0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isCancelled ? Icons.cancel_outlined : Icons.fastfood_rounded,
+                                  color: isCancelled ? Colors.red : brandPurple,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "${order.items.length} Item(s)",
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} • ${order.status}",
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isCancelled ? Colors.red : Colors.black45,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                "\$${order.totalAmount.toStringAsFixed(2)}",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isCancelled ? Colors.red : brandPurple,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.black26),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 80),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: const FloatingNavBar(selectedIndex: 1),
+    );
+  }
+}
