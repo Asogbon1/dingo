@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/screens/profile/profilescreen.dart';
 
@@ -148,18 +150,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
       );
-    } catch (e) {
+    } on SocketException catch (e) {
+      debugPrint("Network error during checkout: $e");
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Failed to place order: $e"),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        _showErrorSnackBar("Connection dropped. Please check your network and try again.");
+      }
+    } on http.ClientException catch (e) {
+      debugPrint("Client connection reset error: $e");
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _showErrorSnackBar("Server connection reset. Please tap Place Order again.");
+      }
+    } catch (e) {
+      debugPrint("Unhandled checkout error: $e");
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _showErrorSnackBar("Failed to place order. Please try again.");
       }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
   }
 
   @override
