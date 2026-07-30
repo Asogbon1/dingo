@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/main.dart';
 import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/screens/tracking/order_tracking_screen.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -11,6 +12,7 @@ class ProfileScreen extends StatelessWidget {
   void _showOrderDetails(BuildContext context, OrderItem order, Color brandPurple) {
     final bool canCancel = order.status != 'Cancelled' &&
         DateTime.now().difference(order.dateTime).inSeconds <= 120;
+    final bool isActive = order.status != 'Cancelled' && order.status != 'Delivered';
 
     showModalBottomSheet(
       context: context,
@@ -25,7 +27,7 @@ class ProfileScreen extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(20),
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.75,
+                maxHeight: MediaQuery.of(context).size.height * 0.8,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -169,6 +171,38 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
+
+                  // Track Order Button (Modal)
+                  if (isActive) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: brandPurple,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.location_on_rounded, size: 18),
+                        label: const Text(
+                          "Track Order Live",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OrderTrackingScreen(orderId: order.id),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
 
                   if (canCancel) ...[
                     SizedBox(
@@ -376,6 +410,7 @@ class ProfileScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final order = cart.orders[index];
                       final isCancelled = order.status == 'Cancelled';
+                      final isActive = !isCancelled && order.status != 'Delivered';
 
                       return GestureDetector(
                         onTap: () => _showOrderDetails(context, order, brandPurple),
@@ -393,52 +428,87 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: isCancelled
-                                      ? Colors.red.withOpacity(0.1)
-                                      : brandPurple.withOpacity(0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  isCancelled ? Icons.cancel_outlined : Icons.fastfood_rounded,
-                                  color: isCancelled ? Colors.red : brandPurple,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      "${order.items.length} Item(s)",
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: isCancelled
+                                          ? Colors.red.withOpacity(0.1)
+                                          : brandPurple.withOpacity(0.1),
+                                      shape: BoxShape.circle,
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} • ${order.status}",
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isCancelled ? Colors.red : Colors.black45,
+                                    child: Icon(
+                                      isCancelled ? Icons.cancel_outlined : Icons.fastfood_rounded,
+                                      color: isCancelled ? Colors.red : brandPurple,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          "${order.items.length} Item(s)",
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} • ${order.status}",
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isCancelled ? Colors.red : Colors.black45,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    "\$${order.totalAmount.toStringAsFixed(2)}",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isCancelled ? Colors.red : brandPurple,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.black26),
+                                ],
+                              ),
+                              if (isActive) ...[
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 38,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => OrderTrackingScreen(orderId: order.id),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.location_on_rounded, size: 16),
+                                    label: const Text(
+                                      "Track Order Live",
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: brandPurple,
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                "\$${order.totalAmount.toStringAsFixed(2)}",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isCancelled ? Colors.red : brandPurple,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.black26),
+                              ],
                             ],
                           ),
                         ),

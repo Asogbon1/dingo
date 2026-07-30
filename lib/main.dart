@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/providers/tracking_provider.dart';
 import 'package:dingo/screens/auth/signupscreen.dart';
 import 'package:dingo/screens/auth/loginscreen.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
-import 'package:dingo/screens/home/homepage.dart';
 
 void main() async {
   // Ensure Flutter engine bindings are initialized
@@ -21,6 +21,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => TrackingProvider()),
       ],
       child: const DingoApp(),
     ),

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/main.dart'; // Access global supabase client
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
+import '../services/telemetry_simulator.dart';
 
 class OrderItem {
   final String id;
@@ -180,7 +182,6 @@ class CartProvider with ChangeNotifier {
       final String orderId = orderResponse['id'].toString();
 
       // 2. Prepare child order items
-      // Includes both 'price' and 'unit_price' to satisfy NOT NULL table schema rules
       final List<Map<String, dynamic>> itemsToInsert = cartItems.map((item) {
         final Map<String, dynamic> row = {
           'order_id': orderId,
@@ -209,10 +210,19 @@ class CartProvider with ChangeNotifier {
         ),
       );
 
+      // 5. Trigger Telemetry Simulation for Live Driver Tracking
+      final simulator = TelemetrySimulator();
+      simulator.startSimulation(
+        orderId: orderId,
+        driverId: user.id,
+        startLocation: const LatLng(6.5244, 3.3792),
+        endLocation: const LatLng(6.5350, 3.3900),
+      );
+
       clearCart();
     } catch (e) {
       debugPrint("Error creating order in Supabase: $e");
-      rethrow; // Rethrow to let CheckoutScreen display the exact error snackbar
+      rethrow;
     }
   }
 
