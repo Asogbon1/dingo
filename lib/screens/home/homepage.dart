@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
 import 'package:dingo/screens/cart/cartscreen.dart';
+import 'package:dingo/screens/home/category_detail_screen.dart';
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/models/food_item.dart';
+import 'package:dingo/models/category_model.dart';
 import 'package:dingo/widgets/food_details_sheet.dart';
 import 'package:dingo/services/product_service.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
@@ -164,7 +166,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        "Search",
+                        "Search meals...",
                         style: TextStyle(
                           color: brandPurple.withOpacity(0.5),
                           fontSize: 14,
@@ -259,14 +261,11 @@ class HomePage extends StatelessWidget {
                       color: Colors.black87,
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () {},
-                    child: Text(
-                      "See All",
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade600,
-                      ),
+                  Text(
+                    "14 Featured",
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
                     ),
                   ),
                 ],
@@ -274,7 +273,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Dynamic Supabase Products List
+              // Dynamic Supabase Products List (Capped at 14 items)
               FutureBuilder<List<FoodItem>>(
                 future: ProductService.fetchProducts(),
                 builder: (context, snapshot) {
@@ -297,7 +296,12 @@ class HomePage extends StatelessWidget {
                     );
                   }
 
-                  final products = snapshot.data ?? [];
+                  final rawProducts = snapshot.data ?? [];
+                  
+                  // Use Supabase data or fallback to local categories, capped at 14 items
+                  final products = rawProducts.isNotEmpty
+                      ? rawProducts.take(14).toList()
+                      : appCategories.expand((c) => c.items).take(14).toList();
 
                   if (products.isEmpty) {
                     return const Padding(
@@ -367,7 +371,7 @@ class HomePage extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        "${item.name} \$${item.price.toStringAsFixed(2)}",
+                                        "${item.name} • \$${item.price.toStringAsFixed(2)}",
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 16,
@@ -411,7 +415,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 22),
 
-              // Categories Section
+              // Categories Section Header
               const Text(
                 "Categories",
                 style: TextStyle(
@@ -423,20 +427,21 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              GridView.count(
+              // Enhanced Grid view with category tiles linking to detail pages
+              GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                children: [
-                  _buildCategoryTile("assets/imagefive.jpg"),
-                  _buildCategoryTile("assets/imagefourteen.jpg"),
-                  _buildCategoryTile("assets/imageeleven.jpg"),
-                  _buildCategoryTile("assets/imagesix.jpg"),
-                  _buildCategoryTile("assets/imageeight.jpg"),
-                  _buildCategoryTile("assets/imagenine.jpg"),
-                ],
+                itemCount: appCategories.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.0,
+                ),
+                itemBuilder: (context, index) {
+                  final cat = appCategories[index];
+                  return _buildCategoryTile(context, cat);
+                },
               ),
 
               // Bottom offset space for Floating Navigation Bar
@@ -449,13 +454,80 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryTile(String imagePath) {
+  Widget _buildCategoryTile(BuildContext context, CategoryData cat) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        image: DecorationImage(
-          image: AssetImage(imagePath),
-          fit: BoxFit.cover,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              // Navigates to dedicated Category Detail screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CategoryDetailScreen(category: cat),
+                ),
+              );
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Background Category Image
+                Image.asset(
+                  cat.imagePath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (ctx, err, stack) => Container(
+                    color: Colors.grey.shade300,
+                    child: const Icon(Icons.fastfood, color: Colors.grey),
+                  ),
+                ),
+
+                // 2. Dark Gradient Overlay for High Contrast Text
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.75),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+
+                // 3. Category Label Text
+                Positioned(
+                  bottom: 8,
+                  left: 6,
+                  right: 6,
+                  child: Text(
+                    cat.title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
