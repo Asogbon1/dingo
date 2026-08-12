@@ -59,7 +59,7 @@ class FloatingNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(26),
             boxShadow: [
               BoxShadow(
-                color: brandPurple.withOpacity(0.35),
+                color: brandPurple.withValues(alpha: 0.35),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),

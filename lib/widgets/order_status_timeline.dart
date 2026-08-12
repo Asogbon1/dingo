@@ -5,6 +5,8 @@ class OrderStatusTimeline extends StatelessWidget {
 
   const OrderStatusTimeline({super.key, required this.currentStatus});
 
+  bool get _isCancelled => currentStatus.toLowerCase() == 'cancelled';
+
   int get _currentStep {
     switch (currentStatus) {
       case 'Preparing':
@@ -24,6 +26,33 @@ class OrderStatusTimeline extends StatelessWidget {
     const Color brandPurple = Color(0xFF8B68F0);
     final steps = ["Preparing", "On the Way", "Delivered"];
 
+    if (_isCancelled) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.red.shade50,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.red.shade200),
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.cancel_outlined, color: Colors.red.shade700, size: 22),
+            const SizedBox(width: 8),
+            Text(
+              "This order was cancelled",
+              style: TextStyle(
+                color: Colors.red.shade700,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
@@ -36,7 +65,7 @@ class OrderStatusTimeline extends StatelessWidget {
         children: [
           // 1. Background Inactive Line
           Positioned(
-            top: 13, // Aligns straight through the vertical center of the 28px circles
+            top: 13, // Aligns through vertical center of 28px circles
             left: 30,
             right: 30,
             child: Container(
@@ -45,7 +74,7 @@ class OrderStatusTimeline extends StatelessWidget {
             ),
           ),
 
-          // 2. Active Animated/Filled Progress Line
+          // 2. Active Progress Line
           Positioned(
             top: 13,
             left: 30,
@@ -62,7 +91,7 @@ class OrderStatusTimeline extends StatelessWidget {
             ),
           ),
 
-          // 3. Centered Circles & Text Labels
+          // 3. Circles & Text Labels
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(steps.length, (index) {
@@ -72,7 +101,8 @@ class OrderStatusTimeline extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: isCompleted ? brandPurple : Colors.grey.shade300,
+                    backgroundColor:
+                        isCompleted ? brandPurple : Colors.grey.shade300,
                     child: Icon(
                       isCompleted ? Icons.check : Icons.circle,
                       size: 14,
@@ -85,7 +115,8 @@ class OrderStatusTimeline extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: isCompleted ? FontWeight.bold : FontWeight.w500,
+                      fontWeight:
+                          isCompleted ? FontWeight.bold : FontWeight.w500,
                       color: isCompleted ? brandPurple : Colors.black45,
                     ),
                   ),

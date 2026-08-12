@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:dingo/main.dart'; // Access global supabase client
 
@@ -17,6 +18,9 @@ class TelemetrySimulator {
     stopSimulation();
 
     int currentStep = 0;
+    
+    // Calculate actual directional bearing toward destination in degrees
+    final double bearing = _calculateBearing(startLocation, endLocation);
 
     _timer = Timer.periodic(const Duration(seconds: 3), (timer) async {
       if (currentStep > steps) {
@@ -32,8 +36,7 @@ class TelemetrySimulator {
       final double lng = startLocation.longitude +
           (endLocation.longitude - startLocation.longitude) * progress;
 
-      // Simple heading angle calculation
-      final double heading = (progress * 360) % 360;
+      currentStep++;
 
       try {
         await supabase.from('delivery_tracking').upsert({
@@ -41,17 +44,31 @@ class TelemetrySimulator {
           'driver_id': driverId,
           'latitude': lat,
           'longitude': lng,
-          'heading': heading,
+          'heading': bearing,
           'updated_at': DateTime.now().toIso8601String(),
         });
 
-        debugPrint("Telemetry step $currentStep/$steps pushed: ($lat, $lng)");
+        debugPrint("Telemetry step ${currentStep - 1}/$steps pushed: ($lat, $lng)");
       } catch (e) {
         debugPrint("Telemetry push error: $e");
       }
-
-      currentStep++;
     });
+  }
+
+  /// Calculates real bearing angle (0°-360°) from start to target coordinates
+  double _calculateBearing(LatLng start, LatLng end) {
+    final double startLat = start.latitudeInRad;
+    final double startLng = start.longitudeInRad;
+    final double endLat = end.latitudeInRad;
+    final double endLng = end.longitudeInRad;
+
+    final double dLng = endLng - startLng;
+    final double y = math.sin(dLng) * math.cos(endLat);
+    final double x = math.cos(startLat) * math.sin(endLat) -
+        math.sin(startLat) * math.cos(endLat) * math.cos(dLng);
+
+    final double bearing = math.atan2(y, x);
+    return (bearing * (180 / math.pi) + 360) % 360;
   }
 
   void stopSimulation() {

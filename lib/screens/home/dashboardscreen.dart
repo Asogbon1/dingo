@@ -41,7 +41,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               margin: const EdgeInsets.only(
                 left: 16,
                 right: 16,
-                bottom: 100, // Elevated so it floats cleanly above the navbar
+                bottom: 105, // Elevated so it floats cleanly above navbar
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -169,7 +169,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               const SizedBox(height: 20),
 
-              // DYNAMIC SUPABASE GRID SEARCH
+              // Dynamic Supabase Grid Search
               FutureBuilder<List<FoodItem>>(
                 future: ProductService.fetchProducts(),
                 builder: (context, snapshot) {
@@ -238,7 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 80), // Padding so grid items don't hide under navbar
+              const SizedBox(height: 110), // Ensures bottom grid items scroll above navbar
             ],
           ),
         ),
@@ -275,7 +275,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             height: double.infinity,
                             fit: BoxFit.cover,
                             errorBuilder: (ctx, err, stack) =>
-                                Image.asset("assets/imageseven.jpg", fit: BoxFit.cover),
+                                _buildImageFallback(purpleColor),
                           )
                         : Image.asset(
                             food.imagePath.isNotEmpty ? food.imagePath : "assets/imageseven.jpg",
@@ -283,7 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             height: double.infinity,
                             fit: BoxFit.cover,
                             errorBuilder: (ctx, err, stack) =>
-                                Image.asset("assets/imageseven.jpg", fit: BoxFit.cover),
+                                _buildImageFallback(purpleColor),
                           ),
                   ),
                 ),
@@ -341,6 +341,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildImageFallback(Color brandPurple) {
+    return Container(
+      color: brandPurple.withOpacity(0.1),
+      child: Center(
+        child: Icon(
+          Icons.fastfood,
+          color: brandPurple,
+          size: 32,
+        ),
       ),
     );
   }

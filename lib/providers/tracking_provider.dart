@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/main.dart'; // Access global supabase client
 
 class TrackingProvider with ChangeNotifier {
@@ -11,6 +10,7 @@ class TrackingProvider with ChangeNotifier {
   LatLng? _driverLocation;
   double _driverHeading = 0.0;
   bool _isLive = false;
+  bool _isDisposed = false;
   String _currentStatus = 'Preparing';
 
   // Distance calculator helper
@@ -23,6 +23,14 @@ class TrackingProvider with ChangeNotifier {
   double get driverHeading => _driverHeading;
   bool get isLive => _isLive;
   String get currentStatus => _currentStatus;
+
+  /// Safe notify listeners wrapper to prevent calling after disposal
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) {
+      super.notifyListeners();
+    }
+  }
 
   /// Start listening to real-time driver telemetry AND order status updates
   void startTracking(String orderId) {
@@ -40,7 +48,8 @@ class TrackingProvider with ChangeNotifier {
               final latest = data.first;
               final double lat = (latest['latitude'] as num).toDouble();
               final double lng = (latest['longitude'] as num).toDouble();
-              final double heading = (latest['heading'] as num?)?.toDouble() ?? 0.0;
+              final double heading =
+                  (latest['heading'] as num?)?.toDouble() ?? 0.0;
 
               _driverLocation = LatLng(lat, lng);
               _driverHeading = heading;
@@ -100,7 +109,7 @@ class TrackingProvider with ChangeNotifier {
   String getETATo(LatLng destination) {
     if (_driverLocation == null) return "Calculating ETA...";
     final double meters = _distanceCalculator(_driverLocation!, destination);
-    
+
     // 25 km/h = ~416.6 meters per minute
     final double speedMetersPerMinute = (25 * 1000) / 60;
     final int minutes = (meters / speedMetersPerMinute).ceil();
@@ -122,6 +131,8 @@ class TrackingProvider with ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
+    onStatusAlert = null;
     stopTracking();
     super.dispose();
   }

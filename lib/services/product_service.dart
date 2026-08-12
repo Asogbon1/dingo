@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dingo/main.dart'; // Access global supabase instance
 import '../models/food_item.dart';
 
@@ -154,32 +153,34 @@ class ProductService {
     ];
   }
 
+  /// Helper to convert a raw Supabase DB JSON map into a [FoodItem] object safely
+  static FoodItem _mapToFoodItem(Map<String, dynamic> item) {
+    final String rawImg = item['image_url'] ?? item['imagePath'] ?? '';
+    return FoodItem(
+      id: item['id']?.toString() ?? '',
+      name: item['name'] ?? 'Unknown Item',
+      description: item['description'] ?? '',
+      price: (item['price'] as num?)?.toDouble() ?? 0.0,
+      imagePath: rawImg.isNotEmpty ? rawImg : 'assets/imageseven.jpg',
+      category: item['category'] ?? 'General',
+      rating: (item['rating'] as num?)?.toDouble() ?? 4.5,
+    );
+  }
+
   /// Fetches all products from the Supabase `products` table
   static Future<List<FoodItem>> fetchProducts() async {
     try {
-      final response = await supabase
+      final List<dynamic> response = await supabase
           .from('products')
           .select()
           .order('name', ascending: true);
 
-      final List<dynamic> data = response as List<dynamic>;
+      if (response.isEmpty) return getMockProducts();
 
-      if (data.isEmpty) {
-        return getMockProducts();
-      }
-
-      return data.map((item) {
-        final String rawImg = item['image_url'] ?? item['imagePath'] ?? '';
-        return FoodItem(
-          id: item['id']?.toString() ?? '',
-          name: item['name'] ?? 'Unknown Item',
-          description: item['description'] ?? '',
-          price: (item['price'] as num?)?.toDouble() ?? 0.0,
-          imagePath: rawImg.isNotEmpty ? rawImg : 'assets/imageseven.jpg',
-          category: item['category'] ?? 'General',
-          rating: (item['rating'] as num?)?.toDouble() ?? 4.5,
-        );
-      }).toList();
+      return response
+          .cast<Map<String, dynamic>>()
+          .map(_mapToFoodItem)
+          .toList();
     } catch (e) {
       debugPrint("Error fetching products from Supabase: $e");
       return getMockProducts();
@@ -188,33 +189,21 @@ class ProductService {
 
   /// Fetches products filtered by category
   static Future<List<FoodItem>> fetchProductsByCategory(String category) async {
-    if (category == 'All' || category.isEmpty) return fetchProducts();
+    if (category == 'All' || category.trim().isEmpty) return fetchProducts();
 
     try {
-      final response = await supabase
+      final List<dynamic> response = await supabase
           .from('products')
           .select()
           .eq('category', category)
           .order('name', ascending: true);
 
-      final List<dynamic> data = response as List<dynamic>;
+      if (response.isEmpty) return _filterMockByCategory(category);
 
-      if (data.isEmpty) {
-        return _filterMockByCategory(category);
-      }
-
-      return data.map((item) {
-        final String rawImg = item['image_url'] ?? item['imagePath'] ?? '';
-        return FoodItem(
-          id: item['id']?.toString() ?? '',
-          name: item['name'] ?? 'Unknown Item',
-          description: item['description'] ?? '',
-          price: (item['price'] as num?)?.toDouble() ?? 0.0,
-          imagePath: rawImg.isNotEmpty ? rawImg : 'assets/imageseven.jpg',
-          category: item['category'] ?? 'General',
-          rating: (item['rating'] as num?)?.toDouble() ?? 4.5,
-        );
-      }).toList();
+      return response
+          .cast<Map<String, dynamic>>()
+          .map(_mapToFoodItem)
+          .toList();
     } catch (e) {
       debugPrint("Error fetching category products: $e");
       return _filterMockByCategory(category);

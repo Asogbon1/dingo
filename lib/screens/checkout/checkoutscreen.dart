@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/screens/profile/profilescreen.dart';
+import 'package:dingo/models/delivery_location_model.dart';
+import 'package:dingo/screens/location/delivery_location_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -14,44 +16,25 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String _selectedPaymentMethod = 'Cash on Delivery';
-  String _address = "Chief Dlamini • Dingo Station";
+  DeliveryLocation? _selectedLocation;
   bool _isLoading = false;
 
   // Delivery fee constant to keep Cart and Checkout screens strictly in sync
   static const double _deliveryFee = 2.50;
 
-  void _editAddress() {
-    TextEditingController controller = TextEditingController(text: _address);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Edit Delivery Address"),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: "Enter new address"),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8B68F0),
-            ),
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                setState(() {
-                  _address = controller.text.trim();
-                });
-              }
-              Navigator.pop(context);
-            },
-            child: const Text("Save", style: TextStyle(color: Colors.white)),
-          ),
-        ],
+  Future<void> _navigateToLocationPicker() async {
+    final result = await Navigator.push<DeliveryLocation>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const DeliveryLocationScreen(),
       ),
     );
+
+    if (result != null) {
+      setState(() {
+        _selectedLocation = result;
+      });
+    }
   }
 
   Future<void> _handlePlaceOrder(
@@ -60,12 +43,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     double totalAmountWithDelivery,
   ) async {
     if (cart.items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Your cart is empty!"),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showErrorSnackBar("Your cart is empty!");
+      return;
+    }
+
+  // Defensive check
+    if (cart.items.isEmpty) {
+      _showErrorSnackBar("Your cart is empty!");
       return;
     }
 
@@ -97,7 +81,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF8B68F0).withOpacity(0.1),
+                  color: const Color(0xFF8B68F0).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -129,7 +113,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                   ),
                   onPressed: () {
-                    Navigator.pop(ctx); // Dismiss modal
+                    Navigator.pop(ctx); // Dismiss modal sheet
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(builder: (_) => const ProfileScreen()),
@@ -172,6 +156,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -181,7 +166,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         backgroundColor: Colors.redAccent,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );
@@ -217,6 +202,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,61 +216,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on,
-                            color: brandPurple,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "Home Address",
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _address,
-                                  style: const TextStyle(
-                                    color: Colors.black54,
-                                    fontSize: 12,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.edit_outlined,
-                              color: brandPurple,
-                              size: 20,
-                            ),
-                            onPressed: _editAddress,
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildDeliveryTile(brandPurple),
 
                     const SizedBox(height: 24),
 
@@ -328,7 +260,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
+                            color: Colors.black.withValues(alpha: 0.03),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -396,7 +328,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
 
-            // Place Order Button
+            // Place Order Button Area
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -406,7 +338,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, -4),
                   ),
@@ -422,33 +354,106 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       borderRadius: BorderRadius.circular(25),
                     ),
                   ),
-                  onPressed:
-                      _isLoading
-                          ? null
-                          : () => _handlePlaceOrder(context, cart, grandTotal),
-                  child:
-                      _isLoading
-                          ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                          : const Text(
-                            "Place Order",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                  onPressed: _isLoading
+                      ? null
+                      : () => _handlePlaceOrder(context, cart, grandTotal),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
                           ),
+                        )
+                      : const Text(
+                          "Place Order",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildDeliveryTile(Color brandPurple) {
+    final bool isThirdParty = _selectedLocation?.isForSomeoneElse ?? false;
+    final String title = isThirdParty
+        ? "Order for Someone Else"
+        : (_selectedLocation == null ? "Home Address" : "Order for Myself");
+
+    String subtitle = "Chief Dlamini • Dingo Station";
+    if (_selectedLocation != null) {
+      final loc = _selectedLocation!;
+      if (isThirdParty) {
+        subtitle =
+            "Recipient: ${loc.recipientName ?? 'N/A'} (${loc.recipientPhone ?? 'N/A'})\n${loc.streetAddress}, ${loc.lga}, ${loc.state}";
+      } else {
+        subtitle = "${loc.streetAddress}, ${loc.lga}, ${loc.state}";
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isThirdParty ? Icons.card_giftcard : Icons.location_on,
+            color: brandPurple,
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(
+              Icons.edit_outlined,
+              color: brandPurple,
+              size: 20,
+            ),
+            onPressed: _navigateToLocationPicker,
+          ),
+        ],
       ),
     );
   }
@@ -475,7 +480,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),

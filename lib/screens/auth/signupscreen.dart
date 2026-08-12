@@ -98,224 +98,241 @@ class _SignupScreenState extends State<SignupScreen> {
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Header Row
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.popUntil(context, (route) => route.isFirst);
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.only(top: 6.0),
-                        child: Icon(
-                          Icons.arrow_back_ios,
-                          color: brandPurple,
-                          size: 24,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Header Row
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: 24.0,
+                          right: 24.0,
+                          top: 20.0,
+                          bottom: 20.0,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.popUntil(context, (route) => route.isFirst);
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.only(top: 6.0),
+                                child: Icon(
+                                  Icons.arrow_back_ios,
+                                  color: brandPurple,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Create Account",
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: brandPurple,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  "Signup to Get Started.",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 1),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Create Account",
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: brandPurple,
+
+                      // Dynamic spacer pushes content smoothly while handling keyboard popups
+                      const Spacer(),
+
+                      // 2. The Edge-to-Edge Purple Container
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.only(
+                          left: 24.0,
+                          right: 24.0,
+                          top: 36.0,
+                          bottom: 40.0,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: brandPurple,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(50),
+                            topRight: Radius.circular(50),
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          "Signup to Get Started.",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black54,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Email Input
+                            _buildInputField(
+                              controller: _emailController,
+                              icon: Icons.email_outlined,
+                              hint: "Enter Your Email",
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Password Input
+                            _buildInputField(
+                              controller: _passwordController,
+                              icon: Icons.lock_outline,
+                              hint: "Enter Your Password",
+                              isPassword: true,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Firstname Input
+                            _buildInputField(
+                              controller: _firstNameController,
+                              icon: Icons.person_outline,
+                              hint: "Enter Your Firstname",
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Lastname Input
+                            _buildInputField(
+                              controller: _lastNameController,
+                              icon: Icons.person_outline,
+                              hint: "Enter Your Lastname",
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Phone Number Input
+                            _buildInputField(
+                              controller: _phoneController,
+                              icon: Icons.phone_outlined,
+                              hint: "Enter Your Phone Number",
+                              keyboardType: TextInputType.phone,
+                            ),
+                            const SizedBox(height: 20),
+
+                            // White Signup Button
+                            SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _isLoading ? null : _handleSignup,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: brandPurple,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(25),
+                                  ),
+                                ),
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          color: brandPurple,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text(
+                                        "Signup",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Divider line
+                            const Row(
+                              children: [
+                                Expanded(child: Divider(color: Colors.white54)),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
+                                  child: Text(
+                                    "or continue with",
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(child: Divider(color: Colors.white54)),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Social Buttons Row
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _buildSocialButton('G'),
+                                const SizedBox(width: 16),
+                                _buildSocialButton(
+                                  'f',
+                                  backgroundColor: const Color(0xFF1877F2),
+                                  textColor: Colors.white,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Footer text
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  "Already have an account? ",
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const LoginScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text(
+                                    "Login",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 150),
-
-              // 2. The Big Edge-to-Edge Purple Container
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.only(
-                  left: 24.0,
-                  right: 24.0,
-                  top: 40.0,
-                  bottom: 50.0,
-                ),
-                decoration: const BoxDecoration(
-                  color: brandPurple,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(62),
-                    topRight: Radius.circular(62),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  children: [
-                    // Email Input
-                    _buildInputField(
-                      controller: _emailController,
-                      icon: Icons.email_outlined,
-                      hint: "Enter Your Email",
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Password Input
-                    _buildInputField(
-                      controller: _passwordController,
-                      icon: Icons.lock_outline,
-                      hint: "Enter Your Password",
-                      isPassword: true,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Firstname Input
-                    _buildInputField(
-                      controller: _firstNameController,
-                      icon: Icons.person_outline,
-                      hint: "Enter Your Firstname",
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Lastname Input
-                    _buildInputField(
-                      controller: _lastNameController,
-                      icon: Icons.person_outline,
-                      hint: "Enter Your Lastname",
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Phone Number Input
-                    _buildInputField(
-                      controller: _phoneController,
-                      icon: Icons.phone_outlined,
-                      hint: "Enter Your Phone Number",
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 24),
-
-                    // White Signup Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleSignup,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: brandPurple,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(25),
-                          ),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  color: brandPurple,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(
-                                "Signup",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Divider line
-                    const Row(
-                      children: [
-                        Expanded(child: Divider(color: Colors.white54)),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            "or continue with",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: Colors.white54)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Social Buttons Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildSocialButton('G'),
-                        const SizedBox(width: 16),
-                        _buildSocialButton(
-                          'f',
-                          backgroundColor: const Color(0xFF1877F2),
-                          textColor: Colors.white,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Footer text
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Already have an account? ",
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const LoginScreen(),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            "Login",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

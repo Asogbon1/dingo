@@ -7,13 +7,67 @@ class CategoryData {
   final String description;
   final List<FoodItem> items;
 
-  const CategoryData({
+  CategoryData({
     required this.id,
     required this.title,
     required this.imagePath,
     required this.description,
     required this.items,
   });
+
+  /// Creates a copy of [CategoryData] with updated fields
+  CategoryData copyWith({
+    String? id,
+    String? title,
+    String? imagePath,
+    String? description,
+    List<FoodItem>? items,
+  }) {
+    return CategoryData(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      imagePath: imagePath ?? this.imagePath,
+      description: description ?? this.description,
+      items: items ?? this.items,
+    );
+  }
+
+  /// Converts [CategoryData] to a JSON Map
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'imagePath': imagePath,
+      'description': description,
+      'items': items.map((item) => item.toJson()).toList(),
+    };
+  }
+
+  /// Creates a [CategoryData] instance safely from a JSON Map
+  factory CategoryData.fromJson(Map<String, dynamic> json) {
+    var rawItems = json['items'] as List? ?? [];
+    List<FoodItem> parsedItems = rawItems
+        .map((i) => FoodItem.fromJson(i as Map<String, dynamic>))
+        .toList();
+
+    return CategoryData(
+      id: json['id']?.toString() ?? '',
+      title: json['title'] as String? ?? 'Category',
+      imagePath: json['imagePath'] as String? ?? 'assets/imagefive.jpg',
+      description: json['description'] as String? ?? '',
+      items: parsedItems,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+
+    return other is CategoryData && other.id == id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 final List<CategoryData> appCategories = [

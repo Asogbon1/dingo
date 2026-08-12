@@ -74,14 +74,14 @@ class WelcomeScreen extends StatelessWidget {
               // Top illustration asset
               Center(
                 child: Image.asset(
-                  'assets/onboardingimage.jpg',
+                  'assets/dingoimage.png',
                   height: 250,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Container(
+                  errorBuilder: (_, _, _) => Container(
                     height: 200,
                     width: 200,
                     decoration: BoxDecoration(
-                      color: brandPurple.withOpacity(0.1),
+                      color: brandPurple.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.fastfood_rounded, size: 80, color: brandPurple),

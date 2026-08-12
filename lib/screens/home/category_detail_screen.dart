@@ -19,11 +19,26 @@ class CategoryDetailScreen extends StatelessWidget {
         item: item,
         onAddToCart: (food, qty) {
           Provider.of<CartProvider>(context, listen: false).addItem(food, qty);
+
+          // Clear previous snackbars and show floating snackbar elevated above bottom area
+          ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${food.name} added to cart!'),
+              content: Text(
+                '${food.name} added to cart!',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               backgroundColor: const Color(0xFF8B68F0),
               behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                bottom: 24,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              duration: const Duration(seconds: 2),
             ),
           );
         },
@@ -50,22 +65,26 @@ class CategoryDetailScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          category.title, // <-- Explicitly displays "Combos", "Fast Food", etc.
+          category.title,
           style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              category.description,
-              style: const TextStyle(color: Colors.black54, fontSize: 14),
-            ),
-            const SizedBox(height: 20),
+            if (category.description.isNotEmpty) ...[
+              Text(
+                category.description,
+                style: const TextStyle(color: Colors.black54, fontSize: 14),
+              ),
+              const SizedBox(height: 20),
+            ],
 
+            // Display categorized sections if populated
             if (budgetItems.isNotEmpty)
               _buildSection(context, "Budget Friendly (< \$10)", budgetItems, brandPurple),
             
@@ -74,6 +93,12 @@ class CategoryDetailScreen extends StatelessWidget {
 
             if (premiumItems.isNotEmpty)
               _buildSection(context, "Premium Selection (> \$20)", premiumItems, brandPurple),
+
+            // Fallback section if no price tier matched
+            if (budgetItems.isEmpty && classicItems.isEmpty && premiumItems.isEmpty)
+              _buildSection(context, "All Meals", category.items, brandPurple),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -92,7 +117,7 @@ class CategoryDetailScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: brandPurple.withOpacity(0.12),
+            color: brandPurple.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -109,7 +134,7 @@ class CategoryDetailScreen extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (ctx, idx) {
             final item = items[idx];
             return ListTile(
@@ -121,13 +146,40 @@ class CategoryDetailScreen extends StatelessWidget {
               tileColor: Colors.white,
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(item.imagePath, width: 60, height: 60, fit: BoxFit.cover),
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: item.imagePath.startsWith('http')
+                      ? Image.network(
+                          item.imagePath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (ctx, err, stack) =>
+                              _buildImageFallback(brandPurple),
+                        )
+                      : Image.asset(
+                          item.imagePath.isNotEmpty ? item.imagePath : "assets/imageseven.jpg",
+                          fit: BoxFit.cover,
+                          errorBuilder: (ctx, err, stack) =>
+                              _buildImageFallback(brandPurple),
+                        ),
+                ),
               ),
-              title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(item.description, maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(
+                item.name,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                item.description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: Text(
                 "\$${item.price.toStringAsFixed(2)}",
-                style: TextStyle(fontWeight: FontWeight.bold, color: brandPurple, fontSize: 15),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: brandPurple,
+                  fontSize: 15,
+                ),
               ),
               onTap: () => _showFoodDetails(context, item),
             );
@@ -135,6 +187,19 @@ class CategoryDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 24),
       ],
+    );
+  }
+
+  Widget _buildImageFallback(Color brandPurple) {
+    return Container(
+      color: brandPurple.withValues(alpha: 0.1),
+      child: Center(
+        child: Icon(
+          Icons.fastfood_rounded,
+          color: brandPurple,
+          size: 24,
+        ),
+      ),
     );
   }
 }

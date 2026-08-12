@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:dingo/main.dart';
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/screens/tracking/order_tracking_screen.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
@@ -9,10 +8,54 @@ import 'package:dingo/widgets/floating_nav_bar.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  void _showOrderDetails(BuildContext context, OrderItem order, Color brandPurple) {
+  /// Helper method to safely extract name, price, and quantity from dynamic items
+  Map<String, dynamic> _parseItemDetails(dynamic dynamicItem) {
+    String name = "Food Item";
+    double price = 0.0;
+    int quantity = 1;
+
+    if (dynamicItem is Map) {
+      name = dynamicItem['title'] ??
+          dynamicItem['name'] ??
+          dynamicItem['food']?['name'] ??
+          name;
+      price = ((dynamicItem['price'] ?? dynamicItem['unitPrice'] ?? 0) as num)
+          .toDouble();
+      quantity = (dynamicItem['quantity'] as num?)?.toInt() ?? 1;
+    } else {
+      try {
+        name = dynamicItem.foodItem.name;
+        price = (dynamicItem.foodItem.price as num).toDouble();
+      } catch (_) {
+        try {
+          name = dynamicItem.food.name;
+          price = (dynamicItem.food.price as num).toDouble();
+        } catch (_) {
+          try {
+            name = dynamicItem.name ?? name;
+            price = (dynamicItem.price as num).toDouble();
+          } catch (_) {}
+        }
+      }
+      try {
+        quantity = dynamicItem.quantity ?? 1;
+      } catch (_) {}
+    }
+
+    return {'name': name, 'price': price, 'quantity': quantity};
+  }
+
+  void _showOrderDetails(
+      BuildContext context, OrderItem order, Color brandPurple) {
     final bool canCancel = order.status != 'Cancelled' &&
         DateTime.now().difference(order.dateTime).inSeconds <= 120;
-    final bool isActive = order.status != 'Cancelled' && order.status != 'Delivered';
+    final bool isActive =
+        order.status != 'Cancelled' && order.status != 'Delivered';
+
+    final formattedDate =
+        "${order.dateTime.day.toString().padLeft(2, '0')}/${order.dateTime.month.toString().padLeft(2, '0')}/${order.dateTime.year}";
+    final formattedTime =
+        "${order.dateTime.hour}:${order.dateTime.minute.toString().padLeft(2, '0')}";
 
     showModalBottomSheet(
       context: context,
@@ -38,7 +81,7 @@ class ProfileScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "Order #${order.id.substring(order.id.length > 6 ? order.id.length - 6 : 0)}",
+                        "Order #${order.id.length > 6 ? order.id.substring(order.id.length - 6) : order.id}",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -51,14 +94,15 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} at ${order.dateTime.hour}:${order.dateTime.minute.toString().padLeft(2, '0')}",
+                    "$formattedDate at $formattedTime",
                     style: const TextStyle(color: Colors.black45, fontSize: 13),
                   ),
                   const SizedBox(height: 12),
 
                   // Status Badge
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: order.status == 'Cancelled'
                           ? Colors.red.withOpacity(0.1)
@@ -73,13 +117,17 @@ class ProfileScreen extends StatelessWidget {
                               ? Icons.cancel_outlined
                               : Icons.access_time_filled,
                           size: 16,
-                          color: order.status == 'Cancelled' ? Colors.red : brandPurple,
+                          color: order.status == 'Cancelled'
+                              ? Colors.red
+                              : brandPurple,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           order.status,
                           style: TextStyle(
-                            color: order.status == 'Cancelled' ? Colors.red : brandPurple,
+                            color: order.status == 'Cancelled'
+                                ? Colors.red
+                                : brandPurple,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -101,35 +149,10 @@ class ProfileScreen extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: order.items.length,
                       itemBuilder: (context, index) {
-                        dynamic dynamicItem = order.items[index];
-
-                        String name = "Food Item";
-                        if (dynamicItem is Map) {
-                          name = dynamicItem['title'] ?? dynamicItem['name'] ?? dynamicItem['food']?['name'] ?? name;
-                        } else {
-                          try { name = dynamicItem.foodItem.name; } catch (_) {
-                            try { name = dynamicItem.food.name; } catch (_) {
-                              try { name = dynamicItem.title; } catch (_) {
-                                try { name = dynamicItem.name; } catch (_) {}
-                              }
-                            }
-                          }
-                        }
-
-                        double price = 0.0;
-                        if (dynamicItem is Map) {
-                          price = ((dynamicItem['price'] ?? dynamicItem['unitPrice'] ?? 0) as num).toDouble();
-                        } else {
-                          try { price = (dynamicItem.foodItem.price as num).toDouble(); } catch (_) {
-                            try { price = (dynamicItem.food.price as num).toDouble(); } catch (_) {
-                              try { price = (dynamicItem.price as num).toDouble(); } catch (_) {
-                                try { price = (dynamicItem.unitPrice as num).toDouble(); } catch (_) {}
-                              }
-                            }
-                          }
-                        }
-
-                        final int qty = dynamicItem.quantity ?? 1;
+                        final parsed = _parseItemDetails(order.items[index]);
+                        final String name = parsed['name'];
+                        final double price = parsed['price'];
+                        final int qty = parsed['quantity'];
 
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -139,13 +162,16 @@ class ProfileScreen extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   "${qty}x  $name",
-                                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               Text(
                                 "\$${(price * qty).toStringAsFixed(2)}",
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 14),
                               ),
                             ],
                           ),
@@ -159,7 +185,9 @@ class ProfileScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text("Total Paid", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const Text("Total Paid",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
                       Text(
                         "\$${order.totalAmount.toStringAsFixed(2)}",
                         style: TextStyle(
@@ -172,7 +200,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // Track Order Button (Modal)
+                  // Track Order Button
                   if (isActive) ...[
                     SizedBox(
                       width: double.infinity,
@@ -195,7 +223,8 @@ class ProfileScreen extends StatelessWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => OrderTrackingScreen(orderId: order.id),
+                              builder: (_) =>
+                                  OrderTrackingScreen(orderId: order.id),
                             ),
                           );
                         },
@@ -215,13 +244,16 @@ class ProfileScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                        icon: const Icon(Icons.cancel_outlined,
+                            color: Colors.red),
                         label: const Text(
                           "Cancel Order (Within 2 Mins)",
-                          style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              color: Colors.red, fontWeight: FontWeight.bold),
                         ),
                         onPressed: () {
-                          Provider.of<CartProvider>(context, listen: false).cancelOrder(order.id);
+                          Provider.of<CartProvider>(context, listen: false)
+                              .cancelOrder(order.id);
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -245,8 +277,8 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final supabase = Supabase.instance.client;
 
-    // Dynamic User metadata
     final User? user = supabase.auth.currentUser;
     final userMeta = user?.userMetadata;
     final String firstName = userMeta?['first_name'] ?? '';
@@ -255,7 +287,7 @@ class ProfileScreen extends StatelessWidget {
 
     final String displayName = ('$firstName $lastName').trim().isNotEmpty
         ? '$firstName $lastName'.trim()
-        : (userMeta?['full_name'] ?? 'Chief Dlamini');
+        : (userMeta?['full_name'] ?? 'Dingo User');
 
     return Scaffold(
       extendBody: true,
@@ -280,12 +312,14 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                    icon: const Icon(Icons.logout_rounded,
+                        color: Colors.redAccent),
                     tooltip: "Log Out",
                     onPressed: () async {
                       await supabase.auth.signOut();
                       if (!context.mounted) return;
-                      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                      Navigator.pushNamedAndRemoveUntil(
+                          context, '/', (route) => false);
                     },
                   ),
                 ],
@@ -311,7 +345,8 @@ class ProfileScreen extends StatelessWidget {
                     CircleAvatar(
                       radius: 30,
                       backgroundColor: brandPurple.withOpacity(0.15),
-                      child: const Icon(Icons.person, color: brandPurple, size: 36),
+                      child: const Icon(Icons.person,
+                          color: brandPurple, size: 36),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -356,7 +391,8 @@ class ProfileScreen extends StatelessWidget {
                   Consumer<CartProvider>(
                     builder: (context, cart, child) => Text(
                       "${cart.orders.length} Total",
-                      style: const TextStyle(color: Colors.black45, fontSize: 13),
+                      style:
+                          const TextStyle(color: Colors.black45, fontSize: 13),
                     ),
                   ),
                 ],
@@ -370,7 +406,8 @@ class ProfileScreen extends StatelessWidget {
                   if (cart.orders.isEmpty) {
                     return Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 36, horizontal: 20),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
@@ -410,10 +447,12 @@ class ProfileScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final order = cart.orders[index];
                       final isCancelled = order.status == 'Cancelled';
-                      final isActive = !isCancelled && order.status != 'Delivered';
+                      final isActive =
+                          !isCancelled && order.status != 'Delivered';
 
                       return GestureDetector(
-                        onTap: () => _showOrderDetails(context, order, brandPurple),
+                        onTap: () =>
+                            _showOrderDetails(context, order, brandPurple),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(14),
@@ -442,26 +481,35 @@ class ProfileScreen extends StatelessWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
-                                      isCancelled ? Icons.cancel_outlined : Icons.fastfood_rounded,
-                                      color: isCancelled ? Colors.red : brandPurple,
+                                      isCancelled
+                                          ? Icons.cancel_outlined
+                                          : Icons.fastfood_rounded,
+                                      color: isCancelled
+                                          ? Colors.red
+                                          : brandPurple,
                                       size: 22,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           "${order.items.length} Item(s)",
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
                                           "${order.dateTime.day}/${order.dateTime.month}/${order.dateTime.year} • ${order.status}",
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: isCancelled ? Colors.red : Colors.black45,
+                                            color: isCancelled
+                                                ? Colors.red
+                                                : Colors.black45,
                                           ),
                                         ),
                                       ],
@@ -471,12 +519,15 @@ class ProfileScreen extends StatelessWidget {
                                     "\$${order.totalAmount.toStringAsFixed(2)}",
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: isCancelled ? Colors.red : brandPurple,
+                                      color: isCancelled
+                                          ? Colors.red
+                                          : brandPurple,
                                       fontSize: 15,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.black26),
+                                  const Icon(Icons.arrow_forward_ios_rounded,
+                                      size: 14, color: Colors.black26),
                                 ],
                               ),
                               if (isActive) ...[
@@ -489,21 +540,26 @@ class ProfileScreen extends StatelessWidget {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => OrderTrackingScreen(orderId: order.id),
+                                          builder: (_) => OrderTrackingScreen(
+                                              orderId: order.id),
                                         ),
                                       );
                                     },
-                                    icon: const Icon(Icons.location_on_rounded, size: 16),
+                                    icon: const Icon(Icons.location_on_rounded,
+                                        size: 16),
                                     label: const Text(
                                       "Track Order Live",
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: brandPurple,
                                       foregroundColor: Colors.white,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius:
+                                            BorderRadius.circular(10),
                                       ),
                                     ),
                                   ),
@@ -517,7 +573,7 @@ class ProfileScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 80),
+              const SizedBox(height: 110),
             ],
           ),
         ),

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/main.dart'; // Access global supabase client
 import '../models/cart_item.dart';
 import '../models/food_item.dart';
@@ -27,6 +26,7 @@ class CartProvider with ChangeNotifier {
   final List<CartItem> _items = [];
   List<OrderItem> _orders = [];
   Timer? _statusTimer;
+  bool _isDisposed = false;
 
   CartProvider() {
     // 1. Fetch user's persistent orders on startup
@@ -39,13 +39,22 @@ class CartProvider with ChangeNotifier {
   }
 
   @override
+  void notifyListeners() {
+    if (!_isDisposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
   void dispose() {
+    _isDisposed = true;
     _statusTimer?.cancel();
+    _statusTimer = null;
     super.dispose();
   }
 
-  List<CartItem> get items => [..._items];
-  List<OrderItem> get orders => [..._orders];
+  List<CartItem> get items => List.unmodifiable(_items);
+  List<OrderItem> get orders => List.unmodifiable(_orders);
 
   // Active Order for the Cart Screen Banner (latest active order)
   OrderItem? get activeOrder {
@@ -133,14 +142,14 @@ class CartProvider with ChangeNotifier {
             id: item['product_id']?.toString() ?? product?['id']?.toString() ?? '',
             name: item['product_name'] ?? product?['name'] ?? 'Food Item',
             description: product?['description'] ?? '',
-            price: ((item['price'] ?? item['unit_price'] ?? product?['price'] ?? 0) as num).toDouble(),
+            price: double.tryParse((item['price'] ?? item['unit_price'] ?? product?['price'] ?? 0).toString()) ?? 0.0,
             imagePath: product?['image_url'] ?? product?['imagePath'] ?? '',
             category: product?['category'] ?? 'General',
-            rating: (product?['rating'] as num?)?.toDouble() ?? 4.5,
+            rating: double.tryParse((product?['rating'] ?? 4.5).toString()) ?? 4.5,
           );
 
           orderCartItems.add(
-            CartItem(foodItem: foodItem, quantity: item['quantity'] ?? 1),
+            CartItem(foodItem: foodItem, quantity: (item['quantity'] as num?)?.toInt() ?? 1),
           );
         }
 
@@ -148,7 +157,7 @@ class CartProvider with ChangeNotifier {
           OrderItem(
             id: orderData['id'].toString(),
             items: orderCartItems,
-            totalAmount: ((orderData['total_amount'] ?? 0) as num).toDouble(),
+            totalAmount: double.tryParse((orderData['total_amount'] ?? 0).toString()) ?? 0.0,
             dateTime: DateTime.tryParse(orderData['created_at'] ?? '') ?? DateTime.now(),
             status: orderData['status'] ?? 'Preparing',
           ),
@@ -181,17 +190,24 @@ class CartProvider with ChangeNotifier {
 
       final String orderId = orderResponse['id'].toString();
 
-      // 2. Prepare child order items
+      // 2. Prepare child order items safely with exact UUID validation
       final List<Map<String, dynamic>> itemsToInsert = cartItems.map((item) {
         final Map<String, dynamic> row = {
           'order_id': orderId,
           'price': item.foodItem.price,
           'unit_price': item.foodItem.price,
           'quantity': item.quantity,
+          'product_name': item.foodItem.name,
         };
-        if (item.foodItem.id.isNotEmpty) {
-          row['product_id'] = item.foodItem.id;
+        
+        // Strict UUID regex check to match Supabase's uuid product.id column format
+        final String foodId = item.foodItem.id;
+        final uuidRegex = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+        
+        if (uuidRegex.hasMatch(foodId)) {
+          row['product_id'] = foodId;
         }
+
         return row;
       }).toList();
 
@@ -219,7 +235,8 @@ class CartProvider with ChangeNotifier {
         endLocation: const LatLng(6.5350, 3.3900),
       );
 
-      clearCart();
+      _items.clear();
+      notifyListeners();
     } catch (e) {
       debugPrint("Error creating order in Supabase: $e");
       rethrow;

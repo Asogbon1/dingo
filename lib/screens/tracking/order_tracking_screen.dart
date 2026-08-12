@@ -7,10 +7,12 @@ import 'package:dingo/widgets/order_status_timeline.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   final String orderId;
+  final LatLng? destinationCoordinates;
 
   const OrderTrackingScreen({
     super.key,
     required this.orderId,
+    this.destinationCoordinates,
   });
 
   @override
@@ -20,21 +22,24 @@ class OrderTrackingScreen extends StatefulWidget {
 class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   final MapController _mapController = MapController();
 
-  // Default initial camera center (e.g., Station / Restaurant)
+  // Default fallback center (Ikeja, Lagos)
   static final LatLng _defaultCenter = LatLng(6.5244, 3.3792);
 
-  // Customer Delivery Destination (Tizeti HQ / Target Area)
-  final LatLng _customerDestination = const LatLng(6.5350, 3.3900);
+  // Dynamic destination target coordinates
+  late final LatLng _customerDestination;
 
   @override
   void initState() {
     super.initState();
+    _customerDestination = widget.destinationCoordinates ?? const LatLng(6.5350, 3.3900);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final trackingProvider = context.read<TrackingProvider>();
 
-      // Listen for order status updates to show top alert toasts
+      // Listen for order status updates to show floating SnackBar notifications
       trackingProvider.onStatusAlert = (message, color) {
         if (!mounted) return;
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -44,22 +49,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             backgroundColor: color,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             duration: const Duration(seconds: 3),
           ),
         );
       };
 
-      // Start listening to the driver's real-time coordinates & order status
+      // Start listening to driver's real-time coordinates & order status
       trackingProvider.startTracking(widget.orderId);
     });
   }
 
   @override
   void dispose() {
-    // Always clean up stream subscriptions when leaving the screen
     context.read<TrackingProvider>().stopTracking();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -68,9 +73,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     const Color brandPurple = Color(0xFF8B68F0);
     final tracking = context.watch<TrackingProvider>();
 
-    // Recenter map dynamically whenever a new driver location arrives, safely scheduled post-frame
+    // Recenter map dynamically whenever a new driver location arrives
     if (tracking.driverLocation != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         try {
           _mapController.move(tracking.driverLocation!, 15.0);
         } catch (e) {
@@ -83,11 +89,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final String etaText = tracking.getETATo(_customerDestination);
     final String distanceText = tracking.getDistanceTo(_customerDestination);
 
+    // Safely format display order ID
+    final String displayOrderId = widget.orderId.length > 8
+        ? widget.orderId.substring(0, 8)
+        : widget.orderId;
+
     return Scaffold(
+      backgroundColor: const Color(0xFFFDFBFD),
       appBar: AppBar(
-        title: Text("Order #${widget.orderId.substring(0, 8)}"),
+        title: Text("Order #$displayOrderId"),
         backgroundColor: brandPurple,
         foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: Stack(
         children: [
@@ -95,7 +112,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: tracking.driverLocation ?? _defaultCenter,
+              initialCenter: tracking.driverLocation ?? _customerDestination,
               initialZoom: 15.0,
             ),
             children: [
@@ -103,10 +120,37 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.dingo.app',
               ),
-              // 2. Driver Location Marker
-              if (tracking.driverLocation != null)
-                MarkerLayer(
-                  markers: [
+              
+              // 2. Map Markers (Driver & Delivery Destination)
+              MarkerLayer(
+                markers: [
+                  // Destination Pin
+                  Marker(
+                    point: _customerDestination,
+                    width: 45,
+                    height: 45,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Colors.redAccent,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 6,
+                          )
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+
+                  // Driver Location Marker
+                  if (tracking.driverLocation != null)
                     Marker(
                       point: tracking.driverLocation!,
                       width: 50,
@@ -133,12 +177,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                ],
+              ),
             ],
           ),
 
-          // 3. Top Info Overlay (Telemetry Status & Live ETA Card)
+          // 3. Top Telemetry & Live ETA Overlay
           Positioned(
             top: 16,
             left: 16,

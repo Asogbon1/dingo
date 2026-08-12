@@ -22,9 +22,9 @@ dependencies:
   supabase_flutter: ^2.8.0
 
   # Live Telemetry & Mapping
-  flutter_map: ^7.0.2
-  latlong2: ^0.9.1
-  geolocator: ^13.0.2
+  flutter_map: ^8.3.1
+  latlong2: ^0.10.1
+  geolocator: ^14.0.3
 
 dev_dependencies:
   flutter_test:
@@ -36,7 +36,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/onboardingimage.jpg
     - assets/imageone.jpg
     - assets/imagetwo.jpg
     - assets/imagethree.jpg
@@ -51,3 +50,4 @@ flutter:
     - assets/imagetwelve.jpg
     - assets/imagethirteen.jpg
     - assets/imagefourteen.jpg
+    - assets/dingoimage.png
