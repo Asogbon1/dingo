@@ -135,6 +135,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
 
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -175,13 +176,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
               const SizedBox(height: 12),
 
-              const Text(
+              Text(
                 "Quick, Reliable, And Delicious Food Delivered Fast",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Colors.black54,
+                  color: isDark ? Colors.white70 : Colors.black54, // Dynamic subtitle visibility
                 ),
               ),
               const Spacer(),
@@ -240,13 +241,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
 
-              // Outlined Restaurant Partner Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: OutlinedButton(
+              // Minimalist Concept: Compact Text Button for Restaurant Partner (Fixed Visibility)
+              Center(
+                child: TextButton(
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -255,16 +254,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                     );
                   },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange,
-                    side: const BorderSide(color: Colors.orange, width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: isDark ? Colors.white70 : Colors.black87,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
-                  child: const Text(
-                    "Partner as a Restaurant",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.storefront_rounded, size: 18, color: brandPurple),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Want to partner as a restaurant?",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 12,
+                        color: isDark ? Colors.white54 : Colors.black54,
+                      ),
+                    ],
                   ),
                 ),
               ),

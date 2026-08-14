@@ -80,6 +80,46 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  // Google OAuth Handler using Supabase
+  Future<void> _handleGoogleSignIn() async {
+    try {
+      final res = await supabase.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'io.supabase.dingo://login-callback/',
+      );
+      if (!res && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Google Sign-In failed or was cancelled'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $error'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  // Apple OAuth Handler using Supabase
+  Future<void> _handleAppleSignIn() async {
+    try {
+      final res = await supabase.auth.signInWithOAuth(
+        OAuthProvider.apple,
+        redirectTo: 'io.supabase.dingo://login-callback/',
+      );
+      if (!res && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Apple Sign-In failed or was cancelled'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $error'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -161,7 +201,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
 
-                      // Dynamic spacer pushes content smoothly while handling keyboard popups
                       const Spacer(),
 
                       // 2. The Edge-to-Edge Purple Container
@@ -183,7 +222,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Email Input
                             _buildInputField(
                               controller: _emailController,
                               icon: Icons.email_outlined,
@@ -192,8 +230,6 @@ class _SignupScreenState extends State<SignupScreen> {
                               isDark: isDark,
                             ),
                             const SizedBox(height: 14),
-
-                            // Password Input
                             _buildInputField(
                               controller: _passwordController,
                               icon: Icons.lock_outline,
@@ -202,8 +238,6 @@ class _SignupScreenState extends State<SignupScreen> {
                               isDark: isDark,
                             ),
                             const SizedBox(height: 14),
-
-                            // Firstname Input
                             _buildInputField(
                               controller: _firstNameController,
                               icon: Icons.person_outline,
@@ -211,8 +245,6 @@ class _SignupScreenState extends State<SignupScreen> {
                               isDark: isDark,
                             ),
                             const SizedBox(height: 14),
-
-                            // Lastname Input
                             _buildInputField(
                               controller: _lastNameController,
                               icon: Icons.person_outline,
@@ -220,8 +252,6 @@ class _SignupScreenState extends State<SignupScreen> {
                               isDark: isDark,
                             ),
                             const SizedBox(height: 14),
-
-                            // Phone Number Input
                             _buildInputField(
                               controller: _phoneController,
                               icon: Icons.phone_outlined,
@@ -231,7 +261,6 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // White/Contrast Signup Button
                             SizedBox(
                               width: double.infinity,
                               height: 50,
@@ -264,7 +293,6 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // Divider line
                             const Row(
                               children: [
                                 Expanded(child: Divider(color: Colors.white54)),
@@ -283,22 +311,24 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 14),
 
-                            // Social Buttons Row
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                _buildSocialButton('G'),
+                                _buildSocialButton(
+                                  label: 'G',
+                                  onTap: _handleGoogleSignIn,
+                                ),
                                 const SizedBox(width: 16),
                                 _buildSocialButton(
-                                  'f',
-                                  backgroundColor: const Color(0xFF1877F2),
+                                  icon: Icons.apple,
+                                  backgroundColor: Colors.black,
                                   textColor: Colors.white,
+                                  onTap: _handleAppleSignIn,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 18),
 
-                            // Footer text
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -395,26 +425,33 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildSocialButton(
-    String label, {
+  Widget _buildSocialButton({
+    String? label,
+    IconData? icon,
     Color backgroundColor = Colors.white,
     Color textColor = const Color(0xFF8B68F0),
+    required VoidCallback onTap,
   }) {
-    return Container(
-      width: 50,
-      height: 45,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: textColor,
-            fontSize: 16,
-          ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 50,
+        height: 45,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: icon != null
+              ? Icon(icon, color: textColor, size: 22)
+              : Text(
+                  label ?? '',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                    fontSize: 16,
+                  ),
+                ),
         ),
       ),
     );
