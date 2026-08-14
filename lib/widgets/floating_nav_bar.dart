@@ -46,6 +46,7 @@ class FloatingNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SafeArea(
       child: Padding(
@@ -55,11 +56,12 @@ class FloatingNavBar extends StatelessWidget {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: brandPurple,
+            color: isDark ? const Color(0xFF1B1428) : brandPurple,
             borderRadius: BorderRadius.circular(26),
+            border: isDark ? Border.all(color: Colors.white24) : null,
             boxShadow: [
               BoxShadow(
-                color: brandPurple.withValues(alpha: 0.35),
+                color: (isDark ? Colors.black : brandPurple).withValues(alpha: 0.35),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),

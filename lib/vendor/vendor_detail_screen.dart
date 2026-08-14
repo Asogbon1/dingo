@@ -30,6 +30,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
           imagePath: widget.restaurant.imageUrl,
           category: widget.restaurant.category,
           rating: 4.5,
+          restaurantId: widget.restaurant.id,
         ),
         FoodItem(
           id: '${widget.restaurant.id}_2',
@@ -39,6 +40,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
           imagePath: widget.restaurant.imageUrl,
           category: widget.restaurant.category,
           rating: 4.8,
+          restaurantId: widget.restaurant.id,
         ),
         FoodItem(
           id: '${widget.restaurant.id}_3',
@@ -48,6 +50,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
           imagePath: widget.restaurant.imageUrl,
           category: widget.restaurant.category,
           rating: 4.2,
+          restaurantId: widget.restaurant.id,
         ),
       ];
     } else {
@@ -58,6 +61,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
   // Helper method to show the interactive quantity bottom sheet just like the dashboard
   void _showMealDetailSheet(FoodItem item) {
     int quantity = 1;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
@@ -74,9 +78,9 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                 top: 12,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1B1428) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -87,7 +91,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: isDark ? Colors.white24 : Colors.grey.shade300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -102,7 +106,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         height: 160,
-                        color: Colors.grey.shade200,
+                        color: isDark ? const Color(0xFF251C37) : Colors.grey.shade200,
                         child: const Icon(Icons.fastfood, size: 50, color: Colors.grey),
                       ),
                     ),
@@ -110,12 +114,19 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                   const SizedBox(height: 16),
                   Text(
                     item.name,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     item.description,
-                    style: const TextStyle(color: Colors.black54, fontSize: 13),
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -140,9 +151,10 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                           ),
                           Text(
                             "$quantity",
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : Colors.black87,
                             ),
                           ),
                           IconButton(
@@ -204,6 +216,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filteredMenu = _displayMenu.where((item) {
       return item.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -211,7 +224,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBFD),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -265,7 +278,10 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                       const SizedBox(width: 4),
                       Text(
                         widget.restaurant.rating.toString(),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       const Icon(Icons.access_time, color: Colors.grey, size: 18),
@@ -295,25 +311,31 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                   const SizedBox(height: 20),
                   TextField(
                     onChanged: (val) => setState(() => _searchQuery = val),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       hintText: "Search in ${widget.restaurant.name} menu...",
-                      hintStyle: const TextStyle(fontSize: 14, color: Colors.grey),
+                      hintStyle: TextStyle(fontSize: 14, color: isDark ? Colors.white60 : Colors.grey),
                       prefixIcon: const Icon(Icons.search, color: brandPurple),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: isDark ? const Color(0xFF1B1428) : Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
+                        borderSide: isDark ? BorderSide(color: Colors.white24) : BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: isDark ? BorderSide(color: Colors.white24) : BorderSide.none,
                       ),
                       contentPadding: const EdgeInsets.symmetric(vertical: 0),
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     "Available Menu",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -322,11 +344,11 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
             ),
           ),
           filteredMenu.isEmpty
-              ? const SliverFillRemaining(
+              ? SliverFillRemaining(
                   child: Center(
                     child: Text(
                       "No menu items match your search.",
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                     ),
                   ),
                 )
@@ -338,8 +360,9 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF1B1428) : Colors.white,
                           borderRadius: BorderRadius.circular(16),
+                          border: isDark ? Border.all(color: Colors.white24) : null,
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.03),
@@ -360,7 +383,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                                 errorBuilder: (context, error, stackTrace) => Container(
                                   width: 70,
                                   height: 70,
-                                  color: Colors.grey.shade200,
+                                  color: isDark ? const Color(0xFF251C37) : Colors.grey.shade200,
                                   child: const Icon(Icons.fastfood, color: Colors.grey),
                                 ),
                               ),
@@ -372,16 +395,17 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                                 children: [
                                   Text(
                                     item.name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 15,
+                                      color: isDark ? Colors.white : Colors.black87,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     item.description,
-                                    style: const TextStyle(
-                                      color: Colors.grey,
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white60 : Colors.grey,
                                       fontSize: 12,
                                     ),
                                     maxLines: 2,

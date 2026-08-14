@@ -93,9 +93,10 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -134,10 +135,10 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Column(
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                const Text(
                                   "Create Account",
                                   style: TextStyle(
                                     fontSize: 32,
@@ -145,13 +146,13 @@ class _SignupScreenState extends State<SignupScreen> {
                                     color: brandPurple,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   "Signup to Get Started.",
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
-                                    color: Colors.black54,
+                                    color: isDark ? Colors.white60 : Colors.black54,
                                   ),
                                 ),
                               ],
@@ -172,9 +173,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           top: 36.0,
                           bottom: 40.0,
                         ),
-                        decoration: const BoxDecoration(
-                          color: brandPurple,
-                          borderRadius: BorderRadius.only(
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF221A36) : brandPurple,
+                          borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(50),
                             topRight: Radius.circular(50),
                           ),
@@ -188,6 +189,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               icon: Icons.email_outlined,
                               hint: "Enter Your Email",
                               keyboardType: TextInputType.emailAddress,
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 14),
 
@@ -197,6 +199,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               icon: Icons.lock_outline,
                               hint: "Enter Your Password",
                               isPassword: true,
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 14),
 
@@ -205,6 +208,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               controller: _firstNameController,
                               icon: Icons.person_outline,
                               hint: "Enter Your Firstname",
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 14),
 
@@ -213,6 +217,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               controller: _lastNameController,
                               icon: Icons.person_outline,
                               hint: "Enter Your Lastname",
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 14),
 
@@ -222,28 +227,29 @@ class _SignupScreenState extends State<SignupScreen> {
                               icon: Icons.phone_outlined,
                               hint: "Enter Your Phone Number",
                               keyboardType: TextInputType.phone,
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 20),
 
-                            // White Signup Button
+                            // White/Contrast Signup Button
                             SizedBox(
                               width: double.infinity,
                               height: 50,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _handleSignup,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: brandPurple,
+                                  backgroundColor: isDark ? brandPurple : Colors.white,
+                                  foregroundColor: isDark ? Colors.white : brandPurple,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(25),
                                   ),
                                 ),
                                 child: _isLoading
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 20,
                                         width: 20,
                                         child: CircularProgressIndicator(
-                                          color: brandPurple,
+                                          color: isDark ? Colors.white : brandPurple,
                                           strokeWidth: 2,
                                         ),
                                       )
@@ -344,22 +350,28 @@ class _SignupScreenState extends State<SignupScreen> {
     required String hint,
     bool isPassword = false,
     TextInputType keyboardType = TextInputType.text,
+    required bool isDark,
   }) {
     return TextField(
       controller: controller,
       obscureText: isPassword ? _isPasswordObscured : false,
       keyboardType: keyboardType,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
-        prefixIcon: Icon(icon, color: Colors.black45, size: 20),
+        fillColor: isDark ? const Color(0xFF1B1428) : Colors.white,
+        prefixIcon: Icon(
+          icon,
+          color: isDark ? Colors.white60 : Colors.black45,
+          size: 20,
+        ),
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
                   _isPasswordObscured
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: Colors.black45,
+                  color: isDark ? Colors.white60 : Colors.black45,
                   size: 20,
                 ),
                 onPressed: () {
@@ -370,7 +382,10 @@ class _SignupScreenState extends State<SignupScreen> {
               )
             : null,
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
+        hintStyle: TextStyle(
+          color: isDark ? Colors.white38 : Colors.black38,
+          fontSize: 14,
+        ),
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(25),

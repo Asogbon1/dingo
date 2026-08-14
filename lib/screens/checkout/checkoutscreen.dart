@@ -47,17 +47,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-  // Defensive check
-    if (cart.items.isEmpty) {
-      _showErrorSnackBar("Your cart is empty!");
-      return;
-    }
-
     setState(() => _isLoading = true);
 
     try {
-      // 1. Save order to backend/state with grand total included
-      await cart.addOrder(cart.items, totalAmountWithDelivery);
+      // Extract restaurantId with a guaranteed fallback to Globaltech Restaurant ID
+      String? restaurantId = cart.items.isNotEmpty 
+          ? cart.items.first.foodItem.restaurantId 
+          : null;
+
+      if (restaurantId == null || restaurantId.isEmpty) {
+        restaurantId = '5b7c47d3-0467-4acf-8a99-a91bfc7f5bd9';
+      }
+
+      // 1. Save order to backend/state with grand total and restaurant ID included
+      await cart.addOrder(
+        cart.items, 
+        totalAmountWithDelivery, 
+        restaurantId: restaurantId,
+      );
 
       // 2. Explicitly clear the cart items
       cart.clearCart();
@@ -99,7 +106,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const Text(
                 "Your order is being prepared. You can manage or cancel it within the next 2 minutes.",
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54, fontSize: 14),
+                style: TextStyle(color: Colors.grey, fontSize: 14),
               ),
               const SizedBox(height: 24),
               SizedBox(
@@ -176,6 +183,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
     final cart = Provider.of<CartProvider>(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Calculate item subtotal and combined total amount
     final double itemsSubtotal = cart.totalAmount;
@@ -183,9 +191,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         itemsSubtotal > 0 ? (itemsSubtotal + _deliveryFee) : 0.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBFD),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: brandPurple),
@@ -208,24 +216,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Delivery Address Section
-                    const Text(
+                    Text(
                       "Delivery Location",
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _buildDeliveryTile(brandPurple),
+                    _buildDeliveryTile(brandPurple, isDark),
 
                     const SizedBox(height: 24),
 
                     // Payment Method Options
-                    const Text(
+                    Text(
                       "Payment Method",
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -234,30 +244,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       subtitle: "Pay when your food arrives",
                       icon: Icons.payments_outlined,
                       brandPurple: brandPurple,
+                      isDark: isDark,
                     ),
                     _buildPaymentTile(
                       title: "Card Payment",
                       subtitle: "Visa / Mastercard / Verve",
                       icon: Icons.credit_card,
                       brandPurple: brandPurple,
+                      isDark: isDark,
                     ),
 
                     const SizedBox(height: 24),
 
                     // Order Summary Breakdown
-                    const Text(
+                    Text(
                       "Order Summary",
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
+                        border: isDark ? Border.all(color: Colors.white24) : null,
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.03),
@@ -271,14 +285,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 "Items Total",
-                                style: TextStyle(color: Colors.black54),
+                                style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                               ),
                               Text(
                                 "\$${itemsSubtotal.toStringAsFixed(2)}",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : Colors.black87,
                                 ),
                               ),
                             ],
@@ -287,14 +302,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 "Delivery Fee",
-                                style: TextStyle(color: Colors.black54),
+                                style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                               ),
                               Text(
                                 "\$${_deliveryFee.toStringAsFixed(2)}",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : Colors.black87,
                                 ),
                               ),
                             ],
@@ -303,11 +319,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 "Total",
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
+                                  color: isDark ? Colors.white : Colors.black87,
                                 ),
                               ),
                               Text(
@@ -332,10 +349,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(24),
                 ),
+                border: isDark ? const Border(top: BorderSide(color: Colors.white24)) : null,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.05),
@@ -383,7 +401,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _buildDeliveryTile(Color brandPurple) {
+  Widget _buildDeliveryTile(Color brandPurple, bool isDark) {
     final bool isThirdParty = _selectedLocation?.isForSomeoneElse ?? false;
     final String title = isThirdParty
         ? "Order for Someone Else"
@@ -403,8 +421,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: Colors.white24) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -427,16 +446,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: Colors.black54,
+                  style: TextStyle(
+                    color: isDark ? Colors.white60 : Colors.grey,
                     fontSize: 12,
                   ),
                   maxLines: 2,
@@ -463,6 +483,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required String subtitle,
     required IconData icon,
     required Color brandPurple,
+    required bool isDark,
   }) {
     final bool isSelected = _selectedPaymentMethod == title;
 
@@ -472,10 +493,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? brandPurple : Colors.transparent,
+            color: isSelected ? brandPurple : (isDark ? Colors.white24 : Colors.transparent),
             width: 2,
           ),
           boxShadow: [
@@ -490,7 +511,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             Icon(
               icon,
-              color: isSelected ? brandPurple : Colors.black45,
+              color: isSelected ? brandPurple : (isDark ? Colors.white60 : Colors.grey),
               size: 24,
             ),
             const SizedBox(width: 12),
@@ -500,15 +521,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
+                      color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: Colors.black45,
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.grey,
                       fontSize: 12,
                     ),
                   ),

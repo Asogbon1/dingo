@@ -68,13 +68,21 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final availableLGAs = _selectedState != null ? _nigeriaLocations[_selectedState!] ?? [] : <String>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F5FA), // Distinct modern grey-purple background tint
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text("Destination & Search Radius", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: Text(
+          "Destination & Search Radius",
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: isDark ? brandPurple : brandPurple,
+          ),
+        ),
+        backgroundColor: isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.white,
         foregroundColor: brandPurple,
         elevation: 0,
         centerTitle: true,
@@ -89,10 +97,15 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1B1428) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
+                border: isDark ? Border.all(color: Colors.white24) : null,
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
                 ],
               ),
               child: Row(
@@ -110,7 +123,9 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                           "My Delivery",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: !_isForSomeoneElse ? Colors.white : Colors.grey.shade600,
+                            color: !_isForSomeoneElse
+                                ? Colors.white
+                                : (isDark ? Colors.white60 : Colors.grey.shade600),
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -131,7 +146,9 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                           "Someone Else",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: _isForSomeoneElse ? Colors.white : Colors.grey.shade600,
+                            color: _isForSomeoneElse
+                                ? Colors.white
+                                : (isDark ? Colors.white60 : Colors.grey.shade600),
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -149,23 +166,41 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF1B1428) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
+                  border: isDark ? Border.all(color: Colors.white24) : null,
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2)),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text("Recipient Details", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: brandPurple)),
+                    const Text(
+                      "Recipient Details",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: brandPurple,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _recipientNameController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                       decoration: InputDecoration(
                         labelText: "Full Name",
+                        labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                         prefixIcon: const Icon(Icons.person_outline, color: brandPurple, size: 20),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
+                        ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
@@ -173,10 +208,16 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                     TextField(
                       controller: _recipientPhoneController,
                       keyboardType: TextInputType.phone,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                       decoration: InputDecoration(
                         labelText: "Phone Number",
+                        labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                         prefixIcon: const Icon(Icons.phone_outlined, color: brandPurple, size: 20),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
+                        ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
@@ -190,10 +231,15 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1B1428) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
+                border: isDark ? Border.all(color: Colors.white24) : null,
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
                 ],
               ),
               child: Column(
@@ -202,7 +248,14 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text("Search Coverage Radius", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: brandPurple)),
+                      const Text(
+                        "Search Coverage Radius",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: brandPurple,
+                        ),
+                      ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -211,7 +264,11 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                         ),
                         child: Text(
                           "${_selectedRadiusKm.toStringAsFixed(0)} km",
-                          style: const TextStyle(color: brandPurple, fontWeight: FontWeight.bold, fontSize: 12),
+                          style: const TextStyle(
+                            color: brandPurple,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -234,22 +291,35 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1B1428) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
+                border: isDark ? Border.all(color: Colors.white24) : null,
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
                 ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Delivery Address", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: brandPurple)),
+                  const Text(
+                    "Delivery Address",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: brandPurple,
+                    ),
+                  ),
                   const SizedBox(height: 14),
                   _buildCustomDropdownField(
                     title: _selectedState ?? "Select State",
                     icon: Icons.map_outlined,
                     brandPurple: brandPurple,
                     isSelected: _selectedState != null,
+                    isDark: isDark,
                     items: _nigeriaLocations.keys.toList(),
                     onSelected: (val) {
                       setState(() {
@@ -265,6 +335,7 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                     brandPurple: brandPurple,
                     isSelected: _selectedLGA != null,
                     isEnabled: _selectedState != null,
+                    isDark: isDark,
                     items: availableLGAs,
                     onSelected: (val) => setState(() => _selectedLGA = val),
                   ),
@@ -272,14 +343,20 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                   TextField(
                     controller: _streetController,
                     maxLines: 2,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       labelText: "Street Address & Landmark",
+                      labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                       alignLabelWithHint: true,
                       prefixIcon: const Padding(
                         padding: EdgeInsets.only(bottom: 28),
                         child: Icon(Icons.home_outlined, color: brandPurple, size: 20),
                       ),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
+                      ),
                     ),
                   ),
                 ],
@@ -295,17 +372,23 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: brandPurple,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () {
-                  if (_selectedState == null || _selectedLGA == null || _streetController.text.isEmpty) {
+                  if (_selectedState == null ||
+                      _selectedLGA == null ||
+                      _streetController.text.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: const Text("Please fill in all address requirements"),
                         behavior: SnackBarBehavior.floating,
                         backgroundColor: Colors.redAccent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     );
                     return;
@@ -316,13 +399,18 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
                     lga: _selectedLGA!,
                     streetAddress: _streetController.text,
                     isForSomeoneElse: _isForSomeoneElse,
-                    recipientName: _isForSomeoneElse ? _recipientNameController.text : null,
-                    recipientPhone: _isForSomeoneElse ? _recipientPhoneController.text : null,
+                    recipientName:
+                        _isForSomeoneElse ? _recipientNameController.text : null,
+                    recipientPhone:
+                        _isForSomeoneElse ? _recipientPhoneController.text : null,
                   );
 
                   Navigator.pop(context, location);
                 },
-                child: const Text("Save & Apply Location", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                child: const Text(
+                  "Save & Apply Location",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
               ),
             ),
           ],
@@ -337,6 +425,7 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
     required Color brandPurple,
     required bool isSelected,
     bool isEnabled = true,
+    required bool isDark,
     required List<String> items,
     required ValueChanged<String> onSelected,
   }) {
@@ -346,12 +435,19 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       elevation: 3,
       constraints: const BoxConstraints(maxHeight: 220),
+      color: isDark ? const Color(0xFF251C37) : Colors.white,
       itemBuilder: (BuildContext context) {
         if (items.isEmpty) {
           return [
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               enabled: false,
-              child: Text("Select a state first", style: TextStyle(fontSize: 13, color: Colors.grey)),
+              child: Text(
+                "Select a state first",
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? Colors.white60 : Colors.grey,
+                ),
+              ),
             ),
           ];
         }
@@ -360,7 +456,13 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
             value: item,
             child: SizedBox(
               width: 260,
-              child: Text(item, style: const TextStyle(fontSize: 14, color: Colors.black87)),
+              child: Text(
+                item,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
             ),
           );
         }).toList();
@@ -370,26 +472,42 @@ class _DeliveryLocationScreenState extends State<DeliveryLocationScreen> {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isEnabled ? Colors.grey.shade50 : Colors.grey.shade100,
+          color: isEnabled
+              ? (isDark ? const Color(0xFF1B1428) : Colors.grey.shade50)
+              : (isDark ? Colors.white10 : Colors.grey.shade100),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
+          border: Border.all(
+            color: isDark ? Colors.white24 : Colors.grey.shade300,
+          ),
         ),
         child: Row(
           children: [
-            Icon(icon, color: isEnabled ? brandPurple : Colors.grey, size: 20),
+            Icon(
+              icon,
+              color: isEnabled ? brandPurple : (isDark ? Colors.white38 : Colors.grey),
+              size: 20,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title,
                 style: TextStyle(
                   fontSize: 14,
-                  color: isSelected ? Colors.black87 : Colors.grey.shade600,
+                  color: isSelected
+                      ? (isDark ? Colors.white : Colors.black87)
+                      : (isDark ? Colors.white60 : Colors.grey.shade600),
                   fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.keyboard_arrow_down, color: isEnabled ? Colors.black54 : Colors.grey, size: 18),
+            Icon(
+              Icons.keyboard_arrow_down,
+              color: isEnabled
+                  ? (isDark ? Colors.white70 : Colors.black54)
+                  : (isDark ? Colors.white38 : Colors.grey),
+              size: 18,
+            ),
           ],
         ),
       ),

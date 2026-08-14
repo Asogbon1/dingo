@@ -164,6 +164,7 @@ class ProductService {
       imagePath: rawImg.isNotEmpty ? rawImg : 'assets/imageseven.jpg',
       category: item['category'] ?? 'General',
       rating: (item['rating'] as num?)?.toDouble() ?? 4.5,
+      restaurantId: item['restaurant_id']?.toString(),
     );
   }
 

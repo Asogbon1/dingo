@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/providers/tracking_provider.dart';
+import 'package:dingo/providers/theme_provider.dart'; // Import your theme provider
 import 'package:dingo/screens/auth/signupscreen.dart';
 import 'package:dingo/screens/auth/loginscreen.dart';
+import 'package:dingo/screens/auth/restaurant_signup_screen.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
+import 'package:dingo/screens/restaurant/restaurant_dashboard_screen.dart';
 
 void main() async {
   // Ensure Flutter engine bindings are initialized
@@ -22,6 +25,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => TrackingProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()), // Added ThemeProvider here
       ],
       child: const DingoApp(),
     ),
@@ -36,33 +40,103 @@ class DingoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    // Listen to global theme state changes
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: WelcomeScreen(),
+      themeMode: themeProvider.themeMode, // Controlled dynamically
+      theme: ThemeData(
+        brightness: Brightness.light,
+        primaryColor: const Color(0xFF8B68F0),
+        scaffoldBackgroundColor: const Color(0xFFFDFBFD),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF8B68F0),
+          brightness: Brightness.light,
+        ),
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        primaryColor: const Color(0xFF8B68F0),
+        scaffoldBackgroundColor: const Color(0xFF121212), // Global dark background
+        cardColor: const Color(0xFF1E1E1E), // Global dark card color
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF8B68F0),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF1E1E1E),
+        ),
+      ),
+      home: const WelcomeScreen(),
     );
   }
 }
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // 1. Auth Persistence Check: Redirect if session exists
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  bool _isCheckingAuth = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkUserAndRedirect();
+  }
+
+  Future<void> _checkUserAndRedirect() async {
     final session = supabase.auth.currentSession;
-    if (session != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (session == null) {
+      setState(() => _isCheckingAuth = false);
+      return;
+    }
+
+    try {
+      final user = session.user;
+      // Check if this user owns a restaurant
+      final restaurantRes = await supabase
+          .from('restaurants')
+          .select('id')
+          .or('id.eq.${user.id},user_id.eq.${user.id}')
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (restaurantRes != null) {
+        // It's a vendor/restaurant owner! Route to Kitchen Dashboard
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const RestaurantDashboardScreen()),
+        );
+      } else {
+        // Regular customer, route to customer dashboard
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const DashboardScreen()),
         );
-      });
+      }
+    } catch (e) {
+      debugPrint("Error checking user role: $e");
+      setState(() => _isCheckingAuth = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isCheckingAuth) {
+      return Scaffold(
+        body: const Center(
+          child: CircularProgressIndicator(color: Color(0xFF8B68F0)),
+        ),
+      );
     }
 
     const Color brandPurple = Color(0xFF8B68F0);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -162,6 +236,34 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   child: const Text(
                     "Register",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Outlined Restaurant Partner Button
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RestaurantSignupScreen(),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.orange,
+                    side: const BorderSide(color: Colors.orange, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                  ),
+                  child: const Text(
+                    "Partner as a Restaurant",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),

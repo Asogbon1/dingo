@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/screens/tracking/order_tracking_screen.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
+import 'package:dingo/widgets/settings_bottom_sheet.dart'; // Make sure this import matches your project file structure
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -63,7 +64,6 @@ class ProfileScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      backgroundColor: Colors.white,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -95,7 +95,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   Text(
                     "$formattedDate at $formattedTime",
-                    style: const TextStyle(color: Colors.black45, fontSize: 13),
+                    style: const TextStyle(color: Colors.grey, fontSize: 13),
                   ),
                   const SizedBox(height: 12),
 
@@ -291,7 +291,6 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: const Color(0xFFFDFBFD),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -299,7 +298,7 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Row
+              // Header Row with Settings & Logout
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -311,16 +310,37 @@ class ProfileScreen extends StatelessWidget {
                       color: brandPurple,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.logout_rounded,
-                        color: Colors.redAccent),
-                    tooltip: "Log Out",
-                    onPressed: () async {
-                      await supabase.auth.signOut();
-                      if (!context.mounted) return;
-                      Navigator.pushNamedAndRemoveUntil(
-                          context, '/', (route) => false);
-                    },
+                  Row(
+                    children: [
+                      // Settings Gear Button (Using brandPurple instead of black87)
+                      IconButton(
+                        icon: const Icon(Icons.settings_outlined, color: brandPurple),
+                        tooltip: "Settings",
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                            ),
+                            builder: (context) => const SettingsBottomSheet(),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      // Log Out Button
+                      IconButton(
+                        icon: const Icon(Icons.logout_rounded,
+                            color: Colors.redAccent),
+                        tooltip: "Log Out",
+                        onPressed: () async {
+                          await supabase.auth.signOut();
+                          if (!context.mounted) return;
+                          Navigator.pushNamedAndRemoveUntil(
+                              context, '/', (route) => false);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -330,7 +350,7 @@ class ProfileScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
@@ -365,7 +385,7 @@ class ProfileScreen extends StatelessWidget {
                             userEmail,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Colors.black54,
+                              color: Colors.grey,
                             ),
                           ),
                         ],
@@ -392,7 +412,7 @@ class ProfileScreen extends StatelessWidget {
                     builder: (context, cart, child) => Text(
                       "${cart.orders.length} Total",
                       style:
-                          const TextStyle(color: Colors.black45, fontSize: 13),
+                          const TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                   ),
                 ],
@@ -409,7 +429,7 @@ class ProfileScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           vertical: 36, horizontal: 20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -430,7 +450,7 @@ class ProfileScreen extends StatelessWidget {
                           const Text(
                             "No orders placed yet",
                             style: TextStyle(
-                              color: Colors.black54,
+                              color: Colors.grey,
                               fontWeight: FontWeight.w500,
                               fontSize: 15,
                             ),
@@ -457,7 +477,7 @@ class ProfileScreen extends StatelessWidget {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: Theme.of(context).cardColor,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -509,7 +529,7 @@ class ProfileScreen extends StatelessWidget {
                                             fontSize: 11,
                                             color: isCancelled
                                                 ? Colors.red
-                                                : Colors.black45,
+                                                : Colors.grey,
                                           ),
                                         ),
                                       ],
@@ -527,7 +547,7 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 6),
                                   const Icon(Icons.arrow_forward_ios_rounded,
-                                      size: 14, color: Colors.black26),
+                                      size: 14, color: Colors.grey),
                                 ],
                               ),
                               if (isActive) ...[

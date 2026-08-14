@@ -46,7 +46,7 @@ class TelemetrySimulator {
           'longitude': lng,
           'heading': bearing,
           'updated_at': DateTime.now().toIso8601String(),
-        });
+        }, onConflict: 'order_id');
 
         debugPrint("Telemetry step ${currentStep - 1}/$steps pushed: ($lat, $lng)");
       } catch (e) {

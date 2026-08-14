@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../main.dart'; // Import to access global supabase client
 import '../home/homepage.dart';
+import '../restaurant/restaurant_dashboard_screen.dart'; // Added import for restaurant dashboard
 import 'signupscreen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -33,20 +34,38 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // Execute Supabase Auth Password Login
-      await supabase.auth.signInWithPassword(
+      // 1. Execute Supabase Auth Password Login
+      final authResponse = await supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
 
+      final user = authResponse.user;
+      if (user == null) throw Exception("Login failed.");
+
+      // 2. Check if this user is a registered restaurant owner
+      final restaurantCheck = await supabase
+          .from('restaurants')
+          .select('id')
+          .eq('id', user.id)
+          .maybeSingle();
+
       if (!mounted) return;
 
-      // Clear route stack and navigate to HomePage
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const HomePage()),
-        (route) => false,
-      );
+      // 3. Route based on whether they own a restaurant or are a regular user
+      if (restaurantCheck != null) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const RestaurantDashboardScreen()),
+          (route) => false,
+        );
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const HomePage()),
+          (route) => false,
+        );
+      }
     } on AuthException catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -56,8 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('An unexpected error occurred'),
+        SnackBar(
+          content: Text('An unexpected error occurred: $error'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -76,9 +95,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -117,10 +137,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Column(
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                const Text(
                                   "Welcome Back",
                                   style: TextStyle(
                                     fontSize: 32,
@@ -128,13 +148,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                     color: brandPurple,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   "Login to Continue.",
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
-                                    color: Colors.black54,
+                                    color: isDark ? Colors.white60 : Colors.black54,
                                   ),
                                 ),
                               ],
@@ -155,9 +175,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           top: 40.0,
                           bottom: 40.0,
                         ),
-                        decoration: const BoxDecoration(
-                          color: brandPurple,
-                          borderRadius: BorderRadius.only(
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF221A36) : brandPurple,
+                          borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(50),
                             topRight: Radius.circular(50),
                           ),
@@ -171,6 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               icon: Icons.email_outlined,
                               hint: "Enter Your Email",
                               keyboardType: TextInputType.emailAddress,
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 16),
 
@@ -180,28 +201,29 @@ class _LoginScreenState extends State<LoginScreen> {
                               icon: Icons.lock_outline,
                               hint: "Enter Your Password",
                               isPassword: true,
+                              isDark: isDark,
                             ),
                             const SizedBox(height: 24),
 
-                            // White Login Button
+                            // White/Contrast Login Button
                             SizedBox(
                               width: double.infinity,
                               height: 50,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: brandPurple,
+                                  backgroundColor: isDark ? brandPurple : Colors.white,
+                                  foregroundColor: isDark ? Colors.white : brandPurple,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(25),
                                   ),
                                 ),
                                 child: _isLoading
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 20,
                                         width: 20,
                                         child: CircularProgressIndicator(
-                                          color: brandPurple,
+                                          color: isDark ? Colors.white : brandPurple,
                                           strokeWidth: 2,
                                         ),
                                       )
@@ -320,22 +342,30 @@ class _LoginScreenState extends State<LoginScreen> {
     required String hint,
     bool isPassword = false,
     TextInputType keyboardType = TextInputType.text,
+    required bool isDark,
   }) {
     return TextField(
       controller: controller,
       obscureText: isPassword ? _isPasswordObscured : false,
       keyboardType: keyboardType,
+      style: TextStyle(
+        color: isDark ? Colors.white : Colors.black87,
+      ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
-        prefixIcon: Icon(icon, color: Colors.black45, size: 20),
+        fillColor: isDark ? const Color(0xFF1B1428) : Colors.white,
+        prefixIcon: Icon(
+          icon,
+          color: isDark ? Colors.white60 : Colors.black45,
+          size: 20,
+        ),
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
                   _isPasswordObscured
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: Colors.black45,
+                  color: isDark ? Colors.white60 : Colors.black45,
                   size: 20,
                 ),
                 onPressed: () {
@@ -346,7 +376,10 @@ class _LoginScreenState extends State<LoginScreen> {
               )
             : null,
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
+        hintStyle: TextStyle(
+          color: isDark ? Colors.white38 : Colors.black38,
+          fontSize: 14,
+        ),
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(25),

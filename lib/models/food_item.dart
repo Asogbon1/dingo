@@ -14,7 +14,7 @@ class FoodItem {
     required this.price,
     required this.imagePath,
     required this.category,
-    this.rating = 4.5,
+    this.rating = 4.5, String? restaurantId,
   });
 
   /// Converts [FoodItem] into a JSON Map
@@ -52,4 +52,6 @@ class FoodItem {
 
   @override
   int get hashCode => id.hashCode;
+
+  get restaurantId => null;
 }

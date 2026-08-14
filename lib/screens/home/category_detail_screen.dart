@@ -49,6 +49,7 @@ class CategoryDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Differentiate meals by price tier
     final budgetItems = category.items.where((i) => i.price < 10.0).toList();
@@ -56,17 +57,20 @@ class CategoryDetailScreen extends StatelessWidget {
     final premiumItems = category.items.where((i) => i.price > 20.0).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBFD),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: brandPurple,
+        backgroundColor: isDark ? Theme.of(context).scaffoldBackgroundColor : brandPurple,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios_new, color: isDark ? brandPurple : Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           category.title,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isDark ? brandPurple : Colors.white,
+          ),
         ),
         centerTitle: true,
       ),
@@ -79,24 +83,27 @@ class CategoryDetailScreen extends StatelessWidget {
             if (category.description.isNotEmpty) ...[
               Text(
                 category.description,
-                style: const TextStyle(color: Colors.black54, fontSize: 14),
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.black54,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 20),
             ],
 
             // Display categorized sections if populated
             if (budgetItems.isNotEmpty)
-              _buildSection(context, "Budget Friendly (< \$10)", budgetItems, brandPurple),
+              _buildSection(context, "Budget Friendly (< \$10)", budgetItems, brandPurple, isDark),
             
             if (classicItems.isNotEmpty)
-              _buildSection(context, "Classic Favorites (\$10 - \$20)", classicItems, brandPurple),
+              _buildSection(context, "Classic Favorites (\$10 - \$20)", classicItems, brandPurple, isDark),
 
             if (premiumItems.isNotEmpty)
-              _buildSection(context, "Premium Selection (> \$20)", premiumItems, brandPurple),
+              _buildSection(context, "Premium Selection (> \$20)", premiumItems, brandPurple, isDark),
 
             // Fallback section if no price tier matched
             if (budgetItems.isEmpty && classicItems.isEmpty && premiumItems.isEmpty)
-              _buildSection(context, "All Meals", category.items, brandPurple),
+              _buildSection(context, "All Meals", category.items, brandPurple, isDark),
 
             const SizedBox(height: 20),
           ],
@@ -110,6 +117,7 @@ class CategoryDetailScreen extends StatelessWidget {
     String title,
     List<FoodItem> items,
     Color brandPurple,
+    bool isDark,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,9 +149,11 @@ class CategoryDetailScreen extends StatelessWidget {
               contentPadding: const EdgeInsets.all(8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.grey.shade200),
+                side: BorderSide(
+                  color: isDark ? Colors.white24 : Colors.grey.shade200,
+                ),
               ),
-              tileColor: Colors.white,
+              tileColor: isDark ? const Color(0xFF1B1428) : Colors.white,
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
@@ -166,12 +176,18 @@ class CategoryDetailScreen extends StatelessWidget {
               ),
               title: Text(
                 item.name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
               ),
               subtitle: Text(
                 item.description,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.grey,
+                ),
               ),
               trailing: Text(
                 "\$${item.price.toStringAsFixed(2)}",

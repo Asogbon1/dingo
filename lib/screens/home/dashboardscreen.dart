@@ -63,11 +63,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
-    const Color cardBgPurple = Color(0xFFE8E3FA);
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: const Color(0xFFFDFBFD),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -137,7 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: brandPurple.withOpacity(0.5),
+                    color: brandPurple.withValues(alpha: 0.5),
                   ),
                 ),
                 child: TextField(
@@ -148,9 +146,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     });
                   },
                   decoration: InputDecoration(
-                    icon: Icon(Icons.search, color: brandPurple.withOpacity(0.6), size: 20),
+                    icon: Icon(Icons.search, color: brandPurple.withValues(alpha: 0.6), size: 20),
                     hintText: "Search meals or categories...",
-                    hintStyle: TextStyle(color: brandPurple.withOpacity(0.5), fontSize: 14),
+                    hintStyle: TextStyle(color: brandPurple.withValues(alpha: 0.5), fontSize: 14),
                     border: InputBorder.none,
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -210,7 +208,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         padding: EdgeInsets.symmetric(vertical: 40.0),
                         child: Text(
                           "No matching items found.",
-                          style: TextStyle(color: Colors.black54, fontSize: 15),
+                          style: TextStyle(color: Colors.grey, fontSize: 15),
                         ),
                       ),
                     );
@@ -232,7 +230,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         context,
                         food,
                         brandPurple,
-                        cardBgPurple,
                       );
                     },
                   );
@@ -253,7 +250,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     BuildContext context,
     FoodItem food,
     Color purpleColor,
-    Color labelBgColor,
   ) {
     return GestureDetector(
       onTap: () => _showFoodDetails(context, food),
@@ -304,8 +300,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   right: 8,
                   child: Container(
                     padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.add_shopping_cart_rounded, color: purpleColor, size: 16),
@@ -318,7 +314,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(8.0),
-            decoration: BoxDecoration(color: labelBgColor, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -335,7 +334,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, color: Colors.black54),
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
                 ),
               ],
             ),
@@ -347,7 +346,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildImageFallback(Color brandPurple) {
     return Container(
-      color: brandPurple.withOpacity(0.1),
+      color: brandPurple.withValues(alpha: 0.1),
       child: Center(
         child: Icon(
           Icons.fastfood,

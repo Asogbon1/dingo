@@ -18,7 +18,7 @@ class FoodDetailsSheet extends StatefulWidget {
 class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
   int quantity = 1;
 
-  Widget _buildImage(String imagePath) {
+  Widget _buildImage(String imagePath, bool isDark) {
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
       return Image.network(
         imagePath,
@@ -28,7 +28,7 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
         errorBuilder: (context, error, stackTrace) => Container(
           height: 180,
           width: double.infinity,
-          color: Colors.grey.shade200,
+          color: isDark ? const Color(0xFF251C37) : Colors.grey.shade200,
           child: const Icon(Icons.fastfood, size: 48, color: Colors.grey),
         ),
       );
@@ -41,7 +41,7 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
         errorBuilder: (context, error, stackTrace) => Container(
           height: 180,
           width: double.infinity,
-          color: Colors.grey.shade200,
+          color: isDark ? const Color(0xFF251C37) : Colors.grey.shade200,
           child: const Icon(Icons.fastfood, size: 48, color: Colors.grey),
         ),
       );
@@ -50,11 +50,14 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(24.0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1B1428) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -65,7 +68,7 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: isDark ? Colors.white24 : Colors.grey[300],
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -73,7 +76,7 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
           const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: _buildImage(widget.item.imagePath),
+            child: _buildImage(widget.item.imagePath, isDark),
           ),
           const SizedBox(height: 16),
           Row(
@@ -82,7 +85,11 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
               Expanded(
                 child: Text(
                   widget.item.name,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -91,7 +98,7 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF8B68F0),
+                  color: brandPurple,
                 ),
               ),
             ],
@@ -99,7 +106,10 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
           const SizedBox(height: 8),
           Text(
             widget.item.description,
-            style: TextStyle(color: Colors.grey[600], fontSize: 14),
+            style: TextStyle(
+              color: isDark ? Colors.white60 : Colors.grey[600],
+              fontSize: 14,
+            ),
           ),
           const SizedBox(height: 24),
           Row(
@@ -112,20 +122,26 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
                         ? () => setState(() => quantity--)
                         : null,
                     icon: const Icon(Icons.remove_circle_outline),
+                    color: quantity > 1 ? brandPurple : Colors.grey,
                   ),
                   Text(
                     '$quantity',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
                   IconButton(
                     onPressed: () => setState(() => quantity++),
                     icon: const Icon(Icons.add_circle_outline),
+                    color: brandPurple,
                   ),
                 ],
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8B68F0),
+                  backgroundColor: brandPurple,
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

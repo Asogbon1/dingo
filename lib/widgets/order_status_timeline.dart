@@ -24,26 +24,38 @@ class OrderStatusTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final steps = ["Preparing", "On the Way", "Delivered"];
 
     if (_isCancelled) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: Colors.red.shade50,
+          color: isDark ? const Color(0xFF2A1515) : Colors.red.shade50,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.red.shade200),
-          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],
+          border: Border.all(
+            color: isDark ? Colors.red.shade900 : Colors.red.shade200,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black26 : Colors.black12,
+              blurRadius: 10,
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cancel_outlined, color: Colors.red.shade700, size: 22),
+            Icon(
+              Icons.cancel_outlined,
+              color: isDark ? Colors.red.shade300 : Colors.red.shade700,
+              size: 22,
+            ),
             const SizedBox(width: 8),
             Text(
               "This order was cancelled",
               style: TextStyle(
-                color: Colors.red.shade700,
+                color: isDark ? Colors.red.shade300 : Colors.red.shade700,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),
@@ -56,9 +68,15 @@ class OrderStatusTimeline extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF1B1428) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],
+        border: isDark ? Border.all(color: Colors.white24) : null,
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : Colors.black12,
+            blurRadius: 10,
+          ),
+        ],
       ),
       child: Stack(
         alignment: Alignment.topCenter,
@@ -70,7 +88,7 @@ class OrderStatusTimeline extends StatelessWidget {
             right: 30,
             child: Container(
               height: 3,
-              color: Colors.grey.shade300,
+              color: isDark ? Colors.white24 : Colors.grey.shade300,
             ),
           ),
 
@@ -101,12 +119,15 @@ class OrderStatusTimeline extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor:
-                        isCompleted ? brandPurple : Colors.grey.shade300,
+                    backgroundColor: isCompleted
+                        ? brandPurple
+                        : (isDark ? const Color(0xFF251C37) : Colors.grey.shade300),
                     child: Icon(
                       isCompleted ? Icons.check : Icons.circle,
                       size: 14,
-                      color: Colors.white,
+                      color: isCompleted
+                          ? Colors.white
+                          : (isDark ? Colors.white24 : Colors.grey.shade400),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -117,7 +138,9 @@ class OrderStatusTimeline extends StatelessWidget {
                       fontSize: 12,
                       fontWeight:
                           isCompleted ? FontWeight.bold : FontWeight.w500,
-                      color: isCompleted ? brandPurple : Colors.black45,
+                      color: isCompleted
+                          ? brandPurple
+                          : (isDark ? Colors.white60 : Colors.black45),
                     ),
                   ),
                 ],

@@ -172,18 +172,19 @@ class CartProvider with ChangeNotifier {
   }
 
   /// Create Order in Supabase and Sync Locally
-  Future<void> addOrder(List<CartItem> cartItems, double total) async {
+  Future<void> addOrder(List<CartItem> cartItems, double total, {String? restaurantId}) async {
     final user = supabase.auth.currentUser;
     if (user == null) throw Exception("User is not authenticated.");
 
     try {
-      // 1. Insert master order row
+      // 1. Insert master order row including restaurantId
       final orderResponse = await supabase
           .from('orders')
           .insert({
             'user_id': user.id,
             'total_amount': total,
             'status': 'Preparing',
+            'restaurant_id': restaurantId,
           })
           .select()
           .single();

@@ -155,7 +155,6 @@ class _HomePageState extends State<HomePage> {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: const Color(0xFFFDFBFD),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -348,12 +347,12 @@ class _HomePageState extends State<HomePage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     "Restaurants Near You",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   GestureDetector(
@@ -411,7 +410,7 @@ class _HomePageState extends State<HomePage> {
                         width: 220,
                         margin: const EdgeInsets.only(right: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: brandPurple.withValues(alpha: 0.3)),
                           boxShadow: [
@@ -479,12 +478,12 @@ class _HomePageState extends State<HomePage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     "Available Meals",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   GestureDetector(
@@ -568,7 +567,7 @@ class _HomePageState extends State<HomePage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: Theme.of(context).cardColor,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: brandPurple.withValues(alpha: 0.3),
@@ -613,10 +612,10 @@ class _HomePageState extends State<HomePage> {
                                   children: [
                                     Text(
                                       item.name,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.black87,
+                                        color: Theme.of(context).colorScheme.onSurface,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -627,7 +626,7 @@ class _HomePageState extends State<HomePage> {
                                         item.description,
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.grey.shade600,
+                                          color: Colors.grey.shade500,
                                         ),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -662,12 +661,12 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 22),
 
               // Categories Section Header
-              const Text(
+              Text(
                 "Categories",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
 
@@ -795,19 +794,17 @@ class AllAvailableMealsScreen extends StatelessWidget {
     const Color brandPurple = Color(0xFF8B68F0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBFD),
       appBar: AppBar(
-        backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: brandPurple, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "All Available Meals",
           style: TextStyle(
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
@@ -819,107 +816,34 @@ class AllAvailableMealsScreen extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator(color: brandPurple));
           }
-
-          final rawProducts = snapshot.data ?? [];
-          final allMeals = rawProducts.isNotEmpty
-              ? rawProducts
-              : appCategories.expand((c) => c.items).toList();
-
-          if (allMeals.isEmpty) {
-            return const Center(
-              child: Text(
-                "No meals available at the moment.",
-                style: TextStyle(color: Colors.grey),
-              ),
-            );
+          if (snapshot.hasError) {
+            return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.red)));
           }
-
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return const Center(child: Text("No meals available."));
+          }
           return ListView.builder(
-            padding: const EdgeInsets.all(20),
-            physics: const BouncingScrollPhysics(),
-            itemCount: allMeals.length,
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
             itemBuilder: (context, index) {
-              final item = allMeals[index];
-              return Container(
+              final item = items[index];
+              return Card(
+                color: Theme.of(context).cardColor,
                 margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: brandPurple.withValues(alpha: 0.2)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                child: ListTile(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      item.imagePath,
+                      width: 50,
+                      height: 50,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx, err, stack) => const Icon(Icons.fastfood),
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: 75,
-                        height: 75,
-                        child: item.imagePath.startsWith('http')
-                            ? Image.network(
-                                item.imagePath,
-                                fit: BoxFit.cover,
-                                errorBuilder: (ctx, err, stack) => Container(
-                                  color: brandPurple.withValues(alpha: 0.1),
-                                  child: const Icon(Icons.fastfood, color: brandPurple),
-                                ),
-                              )
-                            : Image.asset(
-                                item.imagePath.isNotEmpty ? item.imagePath : "assets/imageseven.jpg",
-                                fit: BoxFit.cover,
-                                errorBuilder: (ctx, err, stack) => Container(
-                                  color: brandPurple.withValues(alpha: 0.1),
-                                  child: const Icon(Icons.fastfood, color: brandPurple),
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.name,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          if (item.description.isNotEmpty)
-                            Text(
-                              item.description,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          const SizedBox(height: 8),
-                          Text(
-                            "\$${item.price.toStringAsFixed(2)}",
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: brandPurple,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
+                  title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text("\$${item.price.toStringAsFixed(2)}", style: const TextStyle(color: brandPurple)),
                 ),
               );
             },
