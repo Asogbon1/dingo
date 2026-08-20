@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../main.dart'; // Import to access global supabase client
 import '../home/homepage.dart';
 import '../restaurant/restaurant_dashboard_screen.dart'; // Added import for restaurant dashboard
+import '../admin/admin_dashboard_screen.dart'; // Added import for admin dashboard
 import 'signupscreen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -43,7 +44,29 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = authResponse.user;
       if (user == null) throw Exception("Login failed.");
 
-      // 2. Check if this user is a registered restaurant owner
+      if (!mounted) return;
+
+      // 2. Check the profiles table for admin status dynamically
+      final profileResponse = await supabase
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      bool isAdmin = profileResponse != null && profileResponse['is_admin'] == true;
+
+      if (isAdmin) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
+          (route) => false,
+        );
+        return;
+      }
+
+      // 3. Check if this user is a registered restaurant owner
       final restaurantCheck = await supabase
           .from('restaurants')
           .select('id')
@@ -52,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      // 3. Route based on whether they own a restaurant or are a regular user
+      // 4. Route based on whether they own a restaurant or are a regular user
       if (restaurantCheck != null) {
         Navigator.pushAndRemoveUntil(
           context,
@@ -82,6 +105,58 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  // Google OAuth Handler using Supabase
+  Future<void> _handleGoogleSignIn() async {
+    try {
+      final res = await supabase.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'io.supabase.dingo://login-callback/',
+      );
+      if (!res && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Google Sign-In failed or was cancelled'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $error'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  // Apple OAuth Handler using Supabase
+  Future<void> _handleAppleSignIn() async {
+    try {
+      final res = await supabase.auth.signInWithOAuth(
+        OAuthProvider.apple,
+        redirectTo: 'io.supabase.dingo://login-callback/',
+      );
+      if (!res && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Apple Sign-In failed or was cancelled'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $error'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
     }
   }
 
@@ -257,32 +332,20 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            // Social Buttons Row
+                            // Social Buttons Row (Google & Apple)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 _buildSocialButton(
-                                  child: const Text(
-                                    'G',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: brandPurple,
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                  backgroundColor: Colors.white,
+                                  label: 'G',
+                                  onTap: _handleGoogleSignIn,
                                 ),
                                 const SizedBox(width: 16),
                                 _buildSocialButton(
-                                  child: const Text(
-                                    'f',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                  backgroundColor: const Color(0xFF1877F2),
+                                  icon: Icons.apple,
+                                  backgroundColor: Colors.black,
+                                  textColor: Colors.white,
+                                  onTap: _handleAppleSignIn,
                                 ),
                               ],
                             ),
@@ -305,8 +368,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     Navigator.pushReplacement(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            const SignupScreen(),
+                                        builder: (context) => const SignupScreen(),
                                       ),
                                     );
                                   },
@@ -389,19 +451,36 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Social Button Helper Method
+  // Social Button Helper Method (Matched with SignupScreen style)
   Widget _buildSocialButton({
-    required Widget child,
+    String? label,
+    IconData? icon,
     Color backgroundColor = Colors.white,
+    Color textColor = const Color(0xFF8B68F0),
+    required VoidCallback onTap,
   }) {
-    return Container(
-      width: 50,
-      height: 45,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 50,
+        height: 45,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: icon != null
+              ? Icon(icon, color: textColor, size: 22)
+              : Text(
+                  label ?? '',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                    fontSize: 16,
+                  ),
+                ),
+        ),
       ),
-      child: Center(child: child),
     );
   }
 }

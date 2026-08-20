@@ -21,6 +21,113 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // Define nearby restaurants list at state level
+  final List<Restaurant> nearbyRestaurants = [
+    Restaurant(
+      id: '1',
+      name: 'KFC - Ikorodu Road',
+      imageUrl:
+          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
+      category: 'Fast Food • Chicken',
+      rating: 4.5,
+      deliveryTime: '20-30 mins',
+      menu: [
+        FoodItem(
+          id: 'm1',
+          name: 'Zinger Burger Meal',
+          price: 6.50,
+          imagePath:
+              'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
+          description: 'Spicy crunchy fillet burger with fries and drink.',
+          category: 'Fast Food • Chicken',
+        ),
+      ],
+    ),
+    Restaurant(
+      id: '2',
+      name: 'Mega Chicken',
+      imageUrl:
+          'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+      category: 'Local & Continental',
+      rating: 4.3,
+      deliveryTime: '25-40 mins',
+      menu: [
+        FoodItem(
+          id: 'm3',
+          name: 'Jollof Rice & Turkey',
+          price: 5.00,
+          imagePath:
+              'https://images.unsplash.com/photo-1594998893017-36147fc3e01a?w=500',
+          description: 'Smoky party jollof rice served with fried plantain.',
+          category: 'Local & Continental',
+        ),
+      ],
+    ),
+    Restaurant(
+      id: '3',
+      name: 'The Place Restaurant',
+      imageUrl:
+          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500',
+      category: 'Nigerian • Grill',
+      rating: 4.7,
+      deliveryTime: '15-25 mins',
+      menu: [
+        FoodItem(
+          id: 'm4',
+          name: 'Ofada Rice & Special Sauce',
+          price: 7.20,
+          imagePath:
+              'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+          description:
+              'Native ofada rice served with assorted meats and designer stew.',
+          category: 'Nigerian • Grill',
+        ),
+      ],
+    ),
+    Restaurant(
+      id: '4',
+      name: 'Dominos Pizza',
+      imageUrl:
+          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
+      category: 'Pizza • Fast Food',
+      rating: 4.6,
+      deliveryTime: '20-35 mins',
+      menu: [
+        FoodItem(
+          id: 'm5',
+          name: 'BBQ Chicken Pizza',
+          price: 9.00,
+          imagePath:
+              'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500',
+          description:
+              'Loaded with BBQ chicken chunks, mozzarella, and sweet corn.',
+          category: 'Pizza • Fast Food',
+        ),
+      ],
+    ),
+    Restaurant(
+      id: '5',
+      name: 'Cactus Restaurant',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500',
+      category: 'Continental • Seafood',
+      rating: 4.8,
+      deliveryTime: '30-45 mins',
+      menu: [
+        FoodItem(
+          id: 'm6',
+          name: 'Grilled Tilapia & Chips',
+          price: 12.50,
+          imagePath:
+              'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500',
+          description:
+              'Freshly caught grilled tilapia fish served with seasoned potato chips.',
+          category: 'Continental • Seafood',
+        ),
+      ],
+    ),
+  ];
+
   void _showFoodDetails(BuildContext context, FoodItem item) {
     showModalBottomSheet(
       context: context,
@@ -30,7 +137,7 @@ class _HomePageState extends State<HomePage> {
         item: item,
         onAddToCart: (food, qty) {
           Provider.of<CartProvider>(context, listen: false).addItem(food, qty);
-          
+
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -40,11 +147,7 @@ class _HomePageState extends State<HomePage> {
               ),
               backgroundColor: const Color(0xFF8B68F0),
               behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.only(
-                left: 20,
-                right: 20,
-                bottom: 105,
-              ),
+              margin: const EdgeInsets.only(left: 20, right: 20, bottom: 105),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -59,99 +162,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
-
-    final List<Restaurant> nearbyRestaurants = [
-      Restaurant(
-        id: '1',
-        name: 'KFC - Ikorodu Road',
-        imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
-        category: 'Fast Food • Chicken',
-        rating: 4.5,
-        deliveryTime: '20-30 mins',
-        menu: [
-          FoodItem( 
-            id: 'm1',
-            name: 'Zinger Burger Meal',
-            price: 6.50,
-            imagePath: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
-            description: 'Spicy crunchy fillet burger with fries and drink.',
-            category: 'Fast Food • Chicken',
-          ),
-        ],
-      ),
-      Restaurant(
-        id: '2',
-        name: 'Mega Chicken',
-        imageUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
-        category: 'Local & Continental',
-        rating: 4.3,
-        deliveryTime: '25-40 mins',
-        menu: [
-          FoodItem(
-            id: 'm3',
-            name: 'Jollof Rice & Turkey',
-            price: 5.00,
-            imagePath: 'https://images.unsplash.com/photo-1594998893017-36147fc3e01a?w=500',
-            description: 'Smoky party jollof rice served with fried plantain.',
-            category: 'Local & Continental',
-          ),
-        ],
-      ),
-      Restaurant(
-        id: '3',
-        name: 'The Place Restaurant',
-        imageUrl: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500',
-        category: 'Nigerian • Grill',
-        rating: 4.7,
-        deliveryTime: '15-25 mins',
-        menu: [
-          FoodItem(
-            id: 'm4',
-            name: 'Ofada Rice & Special Sauce',
-            price: 7.20,
-            imagePath: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-            description: 'Native ofada rice served with assorted meats and designer stew.',
-            category: 'Nigerian • Grill',
-          ),
-        ],
-      ),
-      Restaurant(
-        id: '4',
-        name: 'Dominos Pizza',
-        imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
-        category: 'Pizza • Fast Food',
-        rating: 4.6,
-        deliveryTime: '20-35 mins',
-        menu: [
-          FoodItem(
-            id: 'm5',
-            name: 'BBQ Chicken Pizza',
-            price: 9.00,
-            imagePath: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500',
-            description: 'Loaded with BBQ chicken chunks, mozzarella, and sweet corn.',
-            category: 'Pizza • Fast Food',
-          ),
-        ],
-      ),
-      Restaurant(
-        id: '5',
-        name: 'Cactus Restaurant',
-        imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500',
-        category: 'Continental • Seafood',
-        rating: 4.8,
-        deliveryTime: '30-45 mins',
-        menu: [
-          FoodItem(
-            id: 'm6',
-            name: 'Grilled Tilapia & Chips',
-            price: 12.50,
-            imagePath: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500',
-            description: 'Freshly caught grilled tilapia fish served with seasoned potato chips.',
-            category: 'Continental • Seafood',
-          ),
-        ],
-      ),
-    ];
 
     return Scaffold(
       extendBody: true,
@@ -312,10 +322,7 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 4),
                       const Text(
                         "100% organic, delivered\nwithin 15mins",
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 11),
                       ),
                       const SizedBox(height: 10),
                       Container(
@@ -402,7 +409,8 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => VendorDetailScreen(restaurant: restaurant),
+                            builder: (_) =>
+                                VendorDetailScreen(restaurant: restaurant),
                           ),
                         );
                       },
@@ -412,7 +420,9 @@ class _HomePageState extends State<HomePage> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: brandPurple.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: brandPurple.withValues(alpha: 0.3),
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.04),
@@ -425,7 +435,9 @@ class _HomePageState extends State<HomePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             ClipRRect(
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(15),
+                              ),
                               child: Image.network(
                                 restaurant.imageUrl,
                                 height: 95,
@@ -434,7 +446,10 @@ class _HomePageState extends State<HomePage> {
                                 errorBuilder: (ctx, err, stack) => Container(
                                   height: 95,
                                   color: brandPurple.withValues(alpha: 0.1),
-                                  child: const Icon(Icons.store, color: brandPurple),
+                                  child: const Icon(
+                                    Icons.store,
+                                    color: brandPurple,
+                                  ),
                                 ),
                               ),
                             ),
@@ -445,20 +460,43 @@ class _HomePageState extends State<HomePage> {
                                 children: [
                                   Text(
                                     restaurant.name,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 2),
                                   Row(
                                     children: [
-                                      const Icon(Icons.star, color: Colors.amber, size: 13),
+                                      const Icon(
+                                        Icons.star,
+                                        color: Colors.amber,
+                                        size: 13,
+                                      ),
                                       const SizedBox(width: 3),
-                                      Text('${restaurant.rating}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                      Text(
+                                        '${restaurant.rating}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
                                       const SizedBox(width: 8),
-                                      const Icon(Icons.access_time, color: Colors.grey, size: 13),
+                                      const Icon(
+                                        Icons.access_time,
+                                        color: Colors.grey,
+                                        size: 13,
+                                      ),
                                       const SizedBox(width: 3),
-                                      Text(restaurant.deliveryTime, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                      Text(
+                                        restaurant.deliveryTime,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -491,7 +529,9 @@ class _HomePageState extends State<HomePage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const AllAvailableMealsScreen(),
+                          builder: (_) => CategoryDetailScreen(
+                            category: appCategories.first,
+                          ),
                         ),
                       );
                     },
@@ -558,7 +598,8 @@ class _HomePageState extends State<HomePage> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: products.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = products[index];
                       return GestureDetector(
@@ -615,7 +656,9 @@ class _HomePageState extends State<HomePage> {
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: Theme.of(context).colorScheme.onSurface,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -775,80 +818,7 @@ class _HomePageState extends State<HomePage> {
     return Container(
       color: brandPurple.withValues(alpha: 0.1),
       child: Center(
-        child: Icon(
-          Icons.fastfood_rounded,
-          color: brandPurple,
-          size: 36,
-        ),
-      ),
-    );
-  }
-}
-
-/// Dedicated Screen for viewing all available meals organized by category & price
-class AllAvailableMealsScreen extends StatelessWidget {
-  const AllAvailableMealsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    const Color brandPurple = Color(0xFF8B68F0);
-
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: brandPurple, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          "All Available Meals",
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: FutureBuilder<List<FoodItem>>(
-        future: ProductService.fetchProducts(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: brandPurple));
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.red)));
-          }
-          final items = snapshot.data ?? [];
-          if (items.isEmpty) {
-            return const Center(child: Text("No meals available."));
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Card(
-                color: Theme.of(context).cardColor,
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      item.imagePath,
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                      errorBuilder: (ctx, err, stack) => const Icon(Icons.fastfood),
-                    ),
-                  ),
-                  title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text("\$${item.price.toStringAsFixed(2)}", style: const TextStyle(color: brandPurple)),
-                ),
-              );
-            },
-          );
-        },
+        child: Icon(Icons.fastfood_outlined, color: brandPurple, size: 30),
       ),
     );
   }

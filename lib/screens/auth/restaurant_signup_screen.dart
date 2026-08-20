@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:dingo/main.dart'; // Access global supabase client
-import 'package:dingo/screens/restaurant/restaurant_dashboard_screen.dart';
+import 'package:dingo/main.dart';
+import 'package:dingo/screens/restaurant/restaurant_pending_screen.dart';
 
 class RestaurantSignupScreen extends StatefulWidget {
   const RestaurantSignupScreen({super.key});
@@ -17,6 +17,10 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  final _cacNumberController = TextEditingController();
+  final _healthCertController = TextEditingController();
+
   bool _isLoading = false;
 
   @override
@@ -27,6 +31,8 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _cacNumberController.dispose();
+    _healthCertController.dispose();
     super.dispose();
   }
 
@@ -36,40 +42,45 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // 1. Create auth user for the restaurant owner
       final authResponse = await supabase.auth.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
 
       final user = authResponse.user;
-      if (user == null) throw Exception("Failed to register restaurant account.");
+      if (user == null)
+        throw Exception("Failed to register restaurant account.");
 
-      // 2. Insert into restaurants table linked to auth user id including phone
-      await supabase.from('restaurants').insert({
+      await supabase.from('restaurants').upsert({
         'id': user.id,
         'name': _nameController.text.trim(),
         'category': _categoryController.text.trim(),
         'address': _addressController.text.trim(),
         'phone': _phoneController.text.trim(),
-        'is_active': true,
-      });
-
+        'cac_number': _cacNumberController.text.trim(),
+        'health_cert_number': _healthCertController.text.trim(),
+        'verification_status': 'pending',
+        'is_active': false,
+      }, onConflict: 'id');
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Restaurant registered successfully!")),
-      );
-
-      // Route directly to restaurant dashboard
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const RestaurantDashboardScreen()),
+        MaterialPageRoute(builder: (_) => RestaurantPendingScreen()),
         (route) => false,
       );
     } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('user_already_exists')) {
+        errorMessage =
+            "This email is already registered. Please log in or use a different email.";
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red.shade600,
+          duration: const Duration(seconds: 4),
+        ),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -86,97 +97,207 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
+        centerTitle: true,
         iconTheme: const IconThemeData(color: brandPurple),
         title: const Text(
           "Restaurant Partner Portal",
-          style: TextStyle(color: brandPurple, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: brandPurple,
+            fontWeight: FontWeight.bold,
+            fontSize: 17,
+          ),
         ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Register Your Kitchen",
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: brandPurple),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Join Dingo to receive instant orders and expand your customer reach.",
-                  style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 14),
+                // Header Banner
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: brandPurple.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: brandPurple.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_user_rounded,
+                        color: brandPurple,
+                        size: 32,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Compliance & Vetting",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: brandPurple,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "All kitchens undergo regulatory checks before approval.",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.white60 : Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
-                
+
+                const Text(
+                  "Business Information",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: brandPurple,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
                 _buildTextField(
                   controller: _nameController,
-                  label: "Restaurant Name",
+                  label: "Restaurant / Kitchen Name",
+                  icon: Icons.storefront,
                   isDark: isDark,
-                  validator: (val) => val == null || val.isEmpty ? 'Please enter restaurant name' : null,
+                  validator: (v) => v!.isEmpty ? 'Required' : null,
                 ),
-                const SizedBox(height: 16),
-
+                const SizedBox(height: 14),
                 _buildTextField(
                   controller: _categoryController,
-                  label: "Cuisine Category (e.g., Fast Food, Continental)",
+                  label: "Cuisine Category (e.g., Local, Fast Food)",
+                  icon: Icons.fastfood,
                   isDark: isDark,
-                  validator: (val) => val == null || val.isEmpty ? 'Please enter category' : null,
+                  validator: (v) => v!.isEmpty ? 'Required' : null,
                 ),
-                const SizedBox(height: 16),
-
+                const SizedBox(height: 14),
                 _buildTextField(
                   controller: _addressController,
-                  label: "Kitchen Address / Location",
+                  label: "Kitchen Address Location",
+                  icon: Icons.location_on,
                   isDark: isDark,
-                  validator: (val) => val == null || val.isEmpty ? 'Please enter address' : null,
+                  validator: (v) => v!.isEmpty ? 'Required' : null,
                 ),
-                const SizedBox(height: 16),
-
+                const SizedBox(height: 14),
                 _buildTextField(
                   controller: _phoneController,
-                  label: "Phone Number / Contact",
+                  label: "Business Phone Number",
+                  icon: Icons.phone,
                   keyboardType: TextInputType.phone,
                   isDark: isDark,
-                  validator: (val) => val == null || val.isEmpty ? 'Please enter contact phone number' : null,
+                  validator: (v) => v!.isEmpty ? 'Required' : null,
                 ),
-                const SizedBox(height: 16),
+
+                const SizedBox(height: 24),
+                const Text(
+                  "Regulatory Credentials",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: brandPurple,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                _buildTextField(
+                  controller: _cacNumberController,
+                  label: "CAC / Business Registration Number",
+                  icon: Icons.badge,
+                  isDark: isDark,
+                  validator: (v) =>
+                      v!.isEmpty ? 'CAC number is required' : null,
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  controller: _healthCertController,
+                  label: "Food Safety / Health Permit Number",
+                  icon: Icons.health_and_safety,
+                  isDark: isDark,
+                  validator: (v) =>
+                      v!.isEmpty ? 'Health permit is required' : null,
+                ),
+
+                const SizedBox(height: 24),
+                const Text(
+                  "Account Security",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: brandPurple,
+                  ),
+                ),
+                const SizedBox(height: 12),
 
                 _buildTextField(
                   controller: _emailController,
-                  label: "Owner / Business Email",
+                  label: "Owner Email Address",
+                  icon: Icons.email,
                   keyboardType: TextInputType.emailAddress,
                   isDark: isDark,
-                  validator: (val) => val == null || !val.contains('@') ? 'Valid email required' : null,
+                  validator: (v) =>
+                      !v!.contains('@') ? 'Valid email required' : null,
                 ),
-                const SizedBox(height: 16),
-
+                const SizedBox(height: 14),
                 _buildTextField(
                   controller: _passwordController,
-                  label: "Password",
+                  label: "Password (Min. 6 characters)",
+                  icon: Icons.lock,
                   obscureText: true,
                   isDark: isDark,
-                  validator: (val) => val == null || val.length < 6 ? 'Password must be at least 6 characters' : null,
+                  validator: (v) => v!.length < 6 ? 'Min 6 characters' : null,
                 ),
+
                 const SizedBox(height: 32),
 
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: 54,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _registerRestaurant,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: brandPurple,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(27),
+                      ),
                     ),
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text("Register Restaurant", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ? const SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Text(
+                            "Submit Application for Review",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -188,6 +309,7 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
+    required IconData icon,
     bool obscureText = false,
     TextInputType keyboardType = TextInputType.text,
     required bool isDark,
@@ -197,19 +319,38 @@ class _RestaurantSignupScreenState extends State<RestaurantSignupScreen> {
       controller: controller,
       obscureText: obscureText,
       keyboardType: keyboardType,
-      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      style: TextStyle(
+        color: isDark ? Colors.white : Colors.black87,
+        fontSize: 14,
+      ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.black54),
+        prefixIcon: Icon(icon, color: const Color(0xFF8B68F0), size: 20),
+        labelStyle: TextStyle(
+          color: isDark ? Colors.white60 : Colors.black54,
+          fontSize: 13,
+        ),
         filled: true,
-        fillColor: isDark ? const Color(0xFF1B1428) : Colors.white,
+        fillColor: isDark ? const Color(0xFF1B1428) : Colors.grey.shade50,
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade400),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white12 : Colors.grey.shade300,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade400),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white12 : Colors.grey.shade300,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFF8B68F0), width: 1.5),
         ),
       ),
       validator: validator,

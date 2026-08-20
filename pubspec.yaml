@@ -20,6 +20,7 @@ dependencies:
   
   # Backend
   supabase_flutter: ^2.8.0
+  sign_in_with_apple: ^8.1.0 # Added for Apple Sign-In
 
   # Live Telemetry & Mapping
   flutter_map: ^8.3.1

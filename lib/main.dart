@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dingo/providers/cart_provider.dart';
 import 'package:dingo/providers/tracking_provider.dart';
-import 'package:dingo/providers/theme_provider.dart'; // Import your theme provider
+import 'package:dingo/providers/theme_provider.dart';
 import 'package:dingo/screens/auth/signupscreen.dart';
 import 'package:dingo/screens/auth/loginscreen.dart';
 import 'package:dingo/screens/auth/restaurant_signup_screen.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
 import 'package:dingo/screens/restaurant/restaurant_dashboard_screen.dart';
+import 'package:dingo/screens/admin/admin_dashboard_screen.dart'; // Added Admin Dashboard import
 
 void main() async {
   // Ensure Flutter engine bindings are initialized
@@ -25,7 +26,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => TrackingProvider()),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()), // Added ThemeProvider here
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: const DingoApp(),
     ),
@@ -45,7 +46,7 @@ class DingoApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      themeMode: themeProvider.themeMode, // Controlled dynamically
+      themeMode: themeProvider.themeMode,
       theme: ThemeData(
         brightness: Brightness.light,
         primaryColor: const Color(0xFF8B68F0),
@@ -58,8 +59,8 @@ class DingoApp extends StatelessWidget {
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         primaryColor: const Color(0xFF8B68F0),
-        scaffoldBackgroundColor: const Color(0xFF121212), // Global dark background
-        cardColor: const Color(0xFF1E1E1E), // Global dark card color
+        scaffoldBackgroundColor: const Color(0xFF121212),
+        cardColor: const Color(0xFF1E1E1E),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF8B68F0),
           brightness: Brightness.dark,
@@ -96,7 +97,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
     try {
       final user = session.user;
-      // Check if this user owns a restaurant
+
+      // 1. Check if the user is an admin
+      final profileRes = await supabase
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (profileRes != null && profileRes['is_admin'] == true) {
+        // Route directly to Admin Dashboard!
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
+        );
+        return;
+      }
+
+      // 2. Check if this user owns a restaurant
       final restaurantRes = await supabase
           .from('restaurants')
           .select('id')
@@ -124,6 +144,147 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
   }
 
+  // Bottom Sheet Modal to choose partner type
+  void _showPartnerSelectionSheet(BuildContext context, bool isDark, Color brandPurple) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext context) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Partner with Dingo",
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Choose how you would like to grow your business or earn with us.",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 24),
+              
+              // Option 1: Restaurant Partner
+              _buildPartnerOptionTile(
+                context: context,
+                icon: Icons.storefront_rounded,
+                title: "Restaurant Partner",
+                subtitle: "List your menu, manage orders, and reach more food lovers.",
+                isDark: isDark,
+                brandPurple: brandPurple,
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const RestaurantSignupScreen()),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Option 2: Delivery Partner
+              _buildPartnerOptionTile(
+                context: context,
+                icon: Icons.delivery_dining_rounded,
+                title: "Delivery Partner",
+                subtitle: "Deliver orders flexibly and earn on your own schedule.",
+                isDark: isDark,
+                brandPurple: brandPurple,
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Delivery Partner Vetting Portal coming up next!')),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPartnerOptionTile({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isDark,
+    required Color brandPurple,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF2C2C2C) : brandPurple.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: brandPurple.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: brandPurple.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: brandPurple, size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: isDark ? Colors.white54 : Colors.black45,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isCheckingAuth) {
@@ -146,7 +307,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Spacer(),
-              // Top illustration asset
               Center(
                 child: Image.asset(
                   'assets/dingoimage.png',
@@ -182,12 +342,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white70 : Colors.black54, // Dynamic subtitle visibility
+                  color: isDark ? Colors.white70 : Colors.black54,
                 ),
               ),
               const Spacer(),
 
-              // Solid Login Button
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -215,7 +374,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Outlined Register Button
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -243,17 +401,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Minimalist Concept: Compact Text Button for Restaurant Partner (Fixed Visibility)
               Center(
                 child: TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const RestaurantSignupScreen(),
-                      ),
-                    );
-                  },
+                  onPressed: () => _showPartnerSelectionSheet(context, isDark, brandPurple),
                   style: TextButton.styleFrom(
                     foregroundColor: isDark ? Colors.white70 : Colors.black87,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -261,10 +411,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.storefront_rounded, size: 18, color: brandPurple),
+                      const Icon(Icons.handshake_rounded, size: 18, color: brandPurple),
                       const SizedBox(width: 8),
                       Text(
-                        "Want to partner as a restaurant?",
+                        "Want to partner with us?",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -273,8 +423,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                       const SizedBox(width: 4),
                       Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 12,
+                        Icons.keyboard_arrow_up_rounded,
+                        size: 16,
                         color: isDark ? Colors.white54 : Colors.black54,
                       ),
                     ],
