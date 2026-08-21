@@ -7,9 +7,10 @@ import 'package:dingo/providers/theme_provider.dart';
 import 'package:dingo/screens/auth/signupscreen.dart';
 import 'package:dingo/screens/auth/loginscreen.dart';
 import 'package:dingo/screens/auth/restaurant_signup_screen.dart';
+import 'package:dingo/screens/auth/delivery_signup_screen.dart'; // Added Delivery Signup import
 import 'package:dingo/screens/home/dashboardscreen.dart';
 import 'package:dingo/screens/restaurant/restaurant_dashboard_screen.dart';
-import 'package:dingo/screens/admin/admin_dashboard_screen.dart'; // Added Admin Dashboard import
+import 'package:dingo/screens/admin/admin_dashboard_screen.dart';
 
 void main() async {
   // Ensure Flutter engine bindings are initialized
@@ -205,8 +206,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 brandPurple: brandPurple,
                 onTap: () {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Delivery Partner Vetting Portal coming up next!')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DeliverySignupScreen()),
                   );
                 },
               ),

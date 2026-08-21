@@ -18,6 +18,8 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
   bool _isLoading = true;
   String _restaurantName = 'Kitchen Dashboard';
   String? _restaurantId; // Store resolved restaurant UUID
+  double? _restaurantLat;
+  double? _restaurantLng;
 
   @override
   void initState() {
@@ -40,7 +42,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
       // 1. Fetch restaurant profile details mapping both primary id or user_id references
       final restaurantRes = await supabase
           .from('restaurants')
-          .select('id, name')
+          .select('id, name, latitude, longitude')
           .or('id.eq.${user.id},user_id.eq.${user.id}')
           .maybeSingle();
 
@@ -51,6 +53,8 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
       }
 
       _restaurantId = restaurantRes['id'].toString();
+      _restaurantLat = restaurantRes['latitude'] != null ? double.tryParse(restaurantRes['latitude'].toString()) : null;
+      _restaurantLng = restaurantRes['longitude'] != null ? double.tryParse(restaurantRes['longitude'].toString()) : null;
 
       setState(() {
         _restaurantName = restaurantRes['name'] ?? 'Kitchen Dashboard';
@@ -80,36 +84,77 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
     }
   }
 
-  Future<void> _updateOrderStatus(String orderId, String newStatus) async {
+  // Algorithmic Proximity Rider Assignment Function
+  Future<void> _assignNearestRiderAndMarkReady(String orderId) async {
     try {
-      await supabase
-          .from('orders')
-          .update({'status': newStatus})
-          .eq('id', orderId);
+      // Fallback coordinates if restaurant location isn't pinned yet (e.g., center coordinates)
+      final double lat = _restaurantLat ?? 6.5244; 
+      final double lng = _restaurantLng ?? 3.3792;
 
-      setState(() {
-        final index = _orders.indexWhere((o) => o['id'].toString() == orderId);
-        if (index >= 0) {
-          _orders[index]['status'] = newStatus;
-        }
-      });
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Order status updated to $newStatus",
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: const Color(0xFF8B68F0),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
+      // 1. Call the Supabase database function to locate the nearest active online rider
+      final response = await supabase.rpc(
+        'find_nearest_available_rider',
+        params: {
+          'restaurant_lat': lat,
+          'restaurant_lng': lng,
+        },
       );
+
+      // 2. If a rider is found, map them to the order
+      if (response != null && (response as List).isNotEmpty) {
+        final nearestRider = response[0];
+        final String riderId = nearestRider['rider_id'];
+        final String riderName = nearestRider['full_name'];
+
+        await supabase.from('orders').update({
+          'status': 'Ready for Pickup',
+          'rider_id': riderId,
+        }).eq('id', orderId);
+
+        // Update local state
+        setState(() {
+          final index = _orders.indexWhere((o) => o['id'].toString() == orderId);
+          if (index >= 0) {
+            _orders[index]['status'] = 'Ready for Pickup';
+          }
+        });
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Assigned nearest rider: $riderName & Marked Ready!"),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        // Fallback if no online riders are currently active
+        await supabase
+            .from('orders')
+            .update({'status': 'Ready for Pickup'})
+            .eq('id', orderId);
+
+        setState(() {
+          final index = _orders.indexWhere((o) => o['id'].toString() == orderId);
+          if (index >= 0) {
+            _orders[index]['status'] = 'Ready for Pickup';
+          }
+        });
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Order marked ready, but no online riders available for auto-assignment yet."),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } catch (e) {
-      debugPrint("Error updating order status: $e");
+      debugPrint("Error assigning nearest rider: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e"), backgroundColor: Colors.redAccent),
+      );
     }
   }
 
@@ -126,13 +171,12 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
       final res = await supabase
           .from('products')
           .insert({
-            'restaurant_id': _restaurantId!, // Use correct resolved restaurant ID
+            'restaurant_id': _restaurantId!,
             'name': name,
             'price': price,
             'category': category,
             'description': description,
-            'image_url':
-                'https://images.unsplash.com/photo-1546069901-ba9599a7e63c', // default placeholder
+            'image_url': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
           })
           .select()
           .single();
@@ -144,30 +188,14 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            "Menu item added successfully!",
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: const Color(0xFF8B68F0),
+        const SnackBar(
+          content: Text("Menu item added successfully!"),
+          backgroundColor: Color(0xFF8B68F0),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
         ),
       );
     } catch (e) {
       debugPrint("Error adding menu item: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Error: $e"),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
     }
   }
 
@@ -197,59 +225,35 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
             children: [
               TextField(
                 controller: nameController,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   labelText: "Item Name",
-                  labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
-                  ),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: priceController,
                 keyboardType: TextInputType.number,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   labelText: "Price",
-                  labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
-                  ),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: categoryController,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   labelText: "Category",
-                  labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
-                  ),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: descController,
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: "Description",
-                  labelStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.grey.shade300),
-                  ),
                 ),
               ),
             ],
@@ -258,16 +262,10 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              "Cancel",
-              style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
-            ),
+            child: const Text("Cancel"),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: brandPurple,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: brandPurple),
             onPressed: () {
               final price = double.tryParse(priceController.text) ?? 0.0;
               _addNewMenuItem(
@@ -277,10 +275,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                 descController.text,
               );
             },
-            child: const Text(
-              "Save Item",
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
+            child: const Text("Save Item", style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -322,7 +317,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
           controller: _tabController,
           indicatorColor: brandPurple,
           labelColor: isDark ? brandPurple : Colors.white,
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.white60,
+          unselectedLabelColor: Colors.white60,
           tabs: const [
             Tab(icon: Icon(Icons.receipt_long), text: "Incoming Orders"),
             Tab(icon: Icon(Icons.restaurant_menu), text: "Menu Manager"),
@@ -362,20 +357,12 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                               color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
                               borderRadius: BorderRadius.circular(16),
                               border: isDark ? Border.all(color: Colors.white24) : null,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.03),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       "Order ID: #${order['id'].toString().substring(0, 8)}",
@@ -386,10 +373,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                       ),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: status == 'Preparing'
                                             ? Colors.orange.withValues(alpha: 0.15)
@@ -399,9 +383,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                       child: Text(
                                         status,
                                         style: TextStyle(
-                                          color: status == 'Preparing'
-                                              ? Colors.orange
-                                              : Colors.green,
+                                          color: status == 'Preparing' ? Colors.orange : Colors.green,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 12,
                                         ),
@@ -409,24 +391,16 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                     ),
                                   ],
                                 ),
-                                Divider(
-                                  height: 24,
-                                  color: isDark ? Colors.white24 : Colors.grey.shade200,
-                                ),
+                                Divider(height: 24, color: isDark ? Colors.white24 : Colors.grey.shade200),
                                 ...items.map(
                                   (i) => Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 4.0,
-                                    ),
+                                    padding: const EdgeInsets.symmetric(vertical: 4.0),
                                     child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           "${i['quantity']}x ${i['product_name'] ?? 'Food Item'}",
-                                          style: TextStyle(
-                                            color: isDark ? Colors.white70 : Colors.black87,
-                                          ),
+                                          style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
                                         ),
                                         Text(
                                           "\$${i['price']}",
@@ -441,8 +415,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                 ),
                                 const SizedBox(height: 12),
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       "Total: \$$total",
@@ -462,12 +435,11 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                           ),
                                           elevation: 0,
                                         ),
-                                        onPressed: () => _updateOrderStatus(
+                                        onPressed: () => _assignNearestRiderAndMarkReady(
                                           order['id'].toString(),
-                                          'Ready for Pickup',
                                         ),
                                         child: const Text(
-                                          "Mark Ready",
+                                          "Mark Ready & Dispatch",
                                           style: TextStyle(fontWeight: FontWeight.bold),
                                         ),
                                       ),
@@ -517,9 +489,7 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                               ),
                             )
                           : ListView.builder(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
                               physics: const BouncingScrollPhysics(),
                               itemCount: _menuItems.length,
                               itemBuilder: (context, index) {
@@ -530,13 +500,6 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                     color: isDark ? const Color(0xFF1B1428) : Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(16),
                                     border: isDark ? Border.all(color: Colors.white24) : null,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.03),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
                                   ),
                                   child: ListTile(
                                     contentPadding: const EdgeInsets.all(10),
@@ -547,17 +510,12 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                         width: 55,
                                         height: 55,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            Container(
-                                              width: 55,
-                                              height: 55,
-                                              color: brandPurple.withValues(alpha: 0.1),
-                                              child: const Icon(
-                                                Icons.fastfood,
-                                                color: brandPurple,
-                                                size: 24,
-                                              ),
-                                            ),
+                                        errorBuilder: (_, __, ___) => Container(
+                                          width: 55,
+                                          height: 55,
+                                          color: brandPurple.withValues(alpha: 0.1),
+                                          child: const Icon(Icons.fastfood, color: brandPurple, size: 24),
+                                        ),
                                       ),
                                     ),
                                     title: Text(
@@ -569,14 +527,9 @@ class _RestaurantDashboardScreenState extends State<RestaurantDashboardScreen>
                                     ),
                                     subtitle: Text(
                                       "\$${item['price']} • ${item['category'] ?? ''}",
-                                      style: TextStyle(
-                                        color: isDark ? Colors.white60 : Colors.grey,
-                                      ),
+                                      style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
                                     ),
-                                    trailing: const Icon(
-                                      Icons.check_circle,
-                                      color: Colors.green,
-                                    ),
+                                    trailing: const Icon(Icons.check_circle, color: Colors.green),
                                   ),
                                 );
                               },
