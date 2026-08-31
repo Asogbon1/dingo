@@ -29,24 +29,26 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
   late final GenerativeModel _model;
   late final ChatSession _chatSession;
 
+  // Using your active token key safely as a fallback string
+  final String _apiKey = '';
+
   final List<ChatMessage> _messages = [
     ChatMessage(
-      text: "Hello! I'm your Dingo AI Assistant. Ask me anything about deliveries, orders, app features, or general topics!",
+      text: "Hello Chief Dlamini! I'm your Dingo AI Assistant. Ask me anything about deliveries, orders, app features, or general topics!",
       isUser: false,
       timestamp: DateTime.now(),
     ),
   ];
 
-  get defaultKey => null;
-
   @override
   void initState() {
     super.initState();
-    // const String defaultKey = '';
-    const envKey = String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
-    final apiKey = envKey.isNotEmpty ? envKey : defaultKey;
     
-_model = GenerativeModel(
+    // Fallback safely to prevent null-safety crashes
+    const envKey = String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
+    final apiKey = envKey.isNotEmpty ? envKey : _apiKey;
+    
+    _model = GenerativeModel(
       model: 'gemini-3.5-flash',
       apiKey: apiKey,
     );
@@ -207,8 +209,8 @@ _model = GenerativeModel(
             ),
           ),
           if (_isLoading)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: SizedBox(

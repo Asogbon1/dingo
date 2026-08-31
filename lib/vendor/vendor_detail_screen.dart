@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:dingo/models/restaurant_model.dart' as vendor_model;
 import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/main.dart'; // Access global supabase client
 
 class VendorDetailScreen extends StatefulWidget {
   final vendor_model.Restaurant restaurant;
@@ -58,7 +59,252 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
     }
   }
 
-  // Helper method to show the interactive quantity bottom sheet just like the dashboard
+  // Show dialog to submit a new review
+  void _showAddReviewDialog(StateSetter setModalState) {
+    int selectedRating = 5;
+    final commentController = TextEditingController();
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    const Color brandPurple = Color(0xFF8B68F0);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF251C37) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            "Write a Review",
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  5,
+                  (index) => IconButton(
+                    icon: Icon(
+                      index < selectedRating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 32,
+                    ),
+                    onPressed: () {
+                      setDialogState(() => selectedRating = index + 1);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: commentController,
+                maxLines: 3,
+                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                decoration: InputDecoration(
+                  hintText: "Describe your experience...",
+                  hintStyle: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: brandPurple),
+              onPressed: () async {
+                final user = supabase.auth.currentUser;
+                if (user == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("You must be logged in to review.")),
+                  );
+                  return;
+                }
+
+                try {
+                  await supabase.from('reviews').insert({
+                    'restaurant_id': widget.restaurant.id,
+                    'user_id': user.id,
+                    'rating': selectedRating,
+                    'comment': commentController.text.trim(),
+                  });
+
+                  if (!mounted) return;
+                  Navigator.pop(dialogContext); // Close dialog
+                  setModalState(() {}); // Refresh reviews sheet state
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Review submitted successfully!"),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } catch (e) {
+                  debugPrint("Error submitting review: $e");
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Error: $e"), backgroundColor: Colors.redAccent),
+                  );
+                }
+              },
+              child: const Text("Submit", style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Helper method to show restaurant reviews in a bottom sheet with an add button
+  void _showRestaurantReviews() {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    const Color brandPurple = Color(0xFF8B68F0);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF1B1428) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) => FutureBuilder<List<Map<String, dynamic>>>(
+            future: supabase
+                .from('reviews')
+                .select()
+                .eq('restaurant_id', widget.restaurant.id)
+                .order('created_at', ascending: false),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator(color: brandPurple));
+              }
+              final reviews = snapshot.data ?? [];
+              return Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white24 : Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "Customer Reviews",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: brandPurple,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          ),
+                          onPressed: () => _showAddReviewDialog(setModalState),
+                          icon: const Icon(Icons.rate_review, size: 16),
+                          label: const Text("Add Review", style: TextStyle(fontSize: 13)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Divider(color: isDark ? Colors.white24 : Colors.grey.shade200),
+                    Expanded(
+                      child: reviews.isEmpty
+                          ? Center(
+                              child: Text(
+                                "No reviews yet for this restaurant. Be the first!",
+                                style: TextStyle(color: isDark ? Colors.white60 : Colors.grey),
+                              ),
+                            )
+                          : ListView.builder(
+                              controller: scrollController,
+                              itemCount: reviews.length,
+                              itemBuilder: (context, index) {
+                                final r = reviews[index];
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF251C37) : Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: List.generate(
+                                              5,
+                                              (starIndex) => Icon(
+                                                starIndex < (r['rating'] ?? 5)
+                                                    ? Icons.star
+                                                    : Icons.star_border,
+                                                color: Colors.amber,
+                                                size: 16,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            r['created_at'] != null
+                                                ? r['created_at'].toString().substring(0, 10)
+                                                : '',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: isDark ? Colors.white60 : Colors.grey,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        r['comment'] ?? 'No comment provided.',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: isDark ? Colors.white70 : Colors.black87,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Helper method to show the interactive quantity bottom sheet
   void _showMealDetailSheet(FoodItem item) {
     int quantity = 1;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -274,13 +520,32 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.star, color: Colors.amber, size: 18),
-                      const SizedBox(width: 4),
-                      Text(
-                        widget.restaurant.rating.toString(),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                      GestureDetector(
+                        onTap: _showRestaurantReviews,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.star, color: Colors.amber, size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                widget.restaurant.rating.toString(),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                "(Reviews)",
+                                style: TextStyle(fontSize: 11, color: Colors.amber),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -320,11 +585,11 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                       fillColor: isDark ? const Color(0xFF1B1428) : Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: isDark ? BorderSide(color: Colors.white24) : BorderSide.none,
+                        borderSide: isDark ? const BorderSide(color: Colors.white24) : BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: isDark ? BorderSide(color: Colors.white24) : BorderSide.none,
+                        borderSide: isDark ? const BorderSide(color: Colors.white24) : BorderSide.none,
                       ),
                       contentPadding: const EdgeInsets.symmetric(vertical: 0),
                     ),
@@ -425,7 +690,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.add_circle, color: brandPurple, size: 28),
-                              // Now triggers the quantity bottom sheet instead of adding a flat quantity of 1
                               onPressed: () => _showMealDetailSheet(item),
                             ),
                           ],

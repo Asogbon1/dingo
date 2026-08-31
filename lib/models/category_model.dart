@@ -68,6 +68,8 @@ class CategoryData {
 
   @override
   int get hashCode => id.hashCode;
+
+  String? get name => title;
 }
 
 final List<CategoryData> appCategories = [

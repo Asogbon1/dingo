@@ -6,12 +6,15 @@ import 'package:dingo/screens/home/category_detail_screen.dart';
 import 'package:dingo/vendor/vendor_detail_screen.dart';
 import 'package:dingo/vendor/restaurant_discovery_screen.dart';
 import 'package:dingo/providers/cart_provider.dart';
+import 'package:dingo/providers/theme_provider.dart';
 import 'package:dingo/models/food_item.dart';
 import 'package:dingo/models/category_model.dart';
 import 'package:dingo/models/restaurant_model.dart';
 import 'package:dingo/widgets/food_details_sheet.dart';
+import 'package:dingo/widgets/ai_assistant_sheet.dart';
 import 'package:dingo/services/product_service.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
+import 'dart:async';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,14 +23,159 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  // Define nearby restaurants list at state level
+class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+  // Localization State (Countries only)
+  String _selectedCountry = 'Nigeria';
+  String _selectedFlag = '🇳🇬';
+  String _currencySymbol = '₦';
+  double _currencyRate = 1200.0;
+
+  // Main Sector & Sub Category State
+  String _selectedSector = 'Food & Groceries';
+  final List<String> _sectors = ['Food & Groceries', 'Medical & Pharmacy', 'Express Logistics'];
+
+  // Banner rotation timer (Clean copy without country prefixes)
+  late Timer _bannerTimer;
+  int _bannerIndex = 0;
+  final List<Map<String, String>> _banners = [
+    {
+      'country': 'Nigeria',
+      'flag': '🇳🇬',
+      'title': "Fresh Picks & Organic",
+      'subtitle': "100% organic, delivered within 15mins",
+      'image': 'assets/imagethirteen.jpg'
+    },
+    {
+      'country': 'France',
+      'flag': '🇫🇷',
+      'title': "Bakery Specials",
+      'subtitle': "Fresh artisanal croissants & pastries",
+      'image': 'assets/imageseven.jpg'
+    },
+    {
+      'country': 'Italy',
+      'flag': '🇮🇹',
+      'title': "Pasta Delights",
+      'subtitle': "Authentic wood-fired pizzas & handmade pasta",
+      'image': 'assets/imagethirteen.jpg'
+    },
+  ];
+
+  // Bouncing Animation for AI Button
+  late AnimationController _bounceController;
+  late Animation<double> _bounceAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    // Setup Banner Auto-scroll
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (mounted) {
+        setState(() {
+          _bannerIndex = (_bannerIndex + 1) % _banners.length;
+        });
+      }
+    });
+
+    // Setup Bouncing AI Button
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+
+    _bounceAnimation = Tween<double>(begin: 0.0, end: -8.0).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer.cancel();
+    _bounceController.dispose();
+    super.dispose();
+  }
+
+  void _updateLocation(String country, String flag, String symbol, double rate) {
+    setState(() {
+      _selectedCountry = country;
+      _selectedFlag = flag;
+      _currencySymbol = symbol;
+      _currencyRate = rate;
+    });
+  }
+
+  String _formatPrice(double baseUsdPrice) {
+    double converted = baseUsdPrice * _currencyRate;
+    if (_currencySymbol == '₦') {
+      return '$_currencySymbol${converted.toStringAsFixed(0)}';
+    } else {
+      return '$_currencySymbol${converted.toStringAsFixed(2)}';
+    }
+  }
+
+  // Borderless Flag-Only Country Selector Dropdown
+  void _showCountrySelector(BuildContext context) {
+    final List<Map<String, dynamic>> countries = [
+      {'country': 'Nigeria', 'flag': '🇳🇬', 'symbol': '₦', 'rate': 1200.0},
+      {'country': 'France', 'flag': '🇫🇷', 'symbol': '€', 'rate': 0.92},
+      {'country': 'Italy', 'flag': '🇮🇹', 'symbol': '€', 'rate': 0.92},
+      {'country': 'Spain', 'flag': '🇪🇸', 'symbol': '€', 'rate': 0.92},
+      {'country': 'United Kingdom', 'flag': '🇬🇧', 'symbol': '£', 'rate': 0.78},
+      {'country': 'United States', 'flag': '🇺🇸', 'symbol': '\$', 'rate': 1.0},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Choose Your Country",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 14),
+              ListView.builder(
+                shrinkWrap: true,
+                itemCount: countries.length,
+                itemBuilder: (context, index) {
+                  final c = countries[index];
+                  return Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Text(c['flag'], style: const TextStyle(fontSize: 22)),
+                      title: Text(c['country'], style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                      trailing: _selectedCountry == c['country']
+                          ? const Icon(Icons.check_circle, color: Color(0xFF8B68F0), size: 20)
+                          : null,
+                      onTap: () {
+                        _updateLocation(c['country'], c['flag'], c['symbol'], c['rate']);
+                        Navigator.pop(context);
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Define nearby restaurants list at state level with rich fallback content
   final List<Restaurant> nearbyRestaurants = [
     Restaurant(
       id: '1',
       name: 'KFC - Ikorodu Road',
-      imageUrl:
-          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
+      imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
       category: 'Fast Food • Chicken',
       rating: 4.5,
       deliveryTime: '20-30 mins',
@@ -36,8 +184,7 @@ class _HomePageState extends State<HomePage> {
           id: 'm1',
           name: 'Zinger Burger Meal',
           price: 6.50,
-          imagePath:
-              'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
+          imagePath: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
           description: 'Spicy crunchy fillet burger with fries and drink.',
           category: 'Fast Food • Chicken',
         ),
@@ -46,8 +193,7 @@ class _HomePageState extends State<HomePage> {
     Restaurant(
       id: '2',
       name: 'Mega Chicken',
-      imageUrl:
-          'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+      imageUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
       category: 'Local & Continental',
       rating: 4.3,
       deliveryTime: '25-40 mins',
@@ -56,8 +202,7 @@ class _HomePageState extends State<HomePage> {
           id: 'm3',
           name: 'Jollof Rice & Turkey',
           price: 5.00,
-          imagePath:
-              'https://images.unsplash.com/photo-1594998893017-36147fc3e01a?w=500',
+          imagePath: 'https://images.unsplash.com/photo-1594998893017-36147fc3e01a?w=500',
           description: 'Smoky party jollof rice served with fried plantain.',
           category: 'Local & Continental',
         ),
@@ -66,8 +211,7 @@ class _HomePageState extends State<HomePage> {
     Restaurant(
       id: '3',
       name: 'The Place Restaurant',
-      imageUrl:
-          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500',
+      imageUrl: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500',
       category: 'Nigerian • Grill',
       rating: 4.7,
       deliveryTime: '15-25 mins',
@@ -76,53 +220,9 @@ class _HomePageState extends State<HomePage> {
           id: 'm4',
           name: 'Ofada Rice & Special Sauce',
           price: 7.20,
-          imagePath:
-              'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-          description:
-              'Native ofada rice served with assorted meats and designer stew.',
+          imagePath: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+          description: 'Native ofada rice served with assorted meats and designer stew.',
           category: 'Nigerian • Grill',
-        ),
-      ],
-    ),
-    Restaurant(
-      id: '4',
-      name: 'Dominos Pizza',
-      imageUrl:
-          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
-      category: 'Pizza • Fast Food',
-      rating: 4.6,
-      deliveryTime: '20-35 mins',
-      menu: [
-        FoodItem(
-          id: 'm5',
-          name: 'BBQ Chicken Pizza',
-          price: 9.00,
-          imagePath:
-              'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500',
-          description:
-              'Loaded with BBQ chicken chunks, mozzarella, and sweet corn.',
-          category: 'Pizza • Fast Food',
-        ),
-      ],
-    ),
-    Restaurant(
-      id: '5',
-      name: 'Cactus Restaurant',
-      imageUrl:
-          'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500',
-      category: 'Continental • Seafood',
-      rating: 4.8,
-      deliveryTime: '30-45 mins',
-      menu: [
-        FoodItem(
-          id: 'm6',
-          name: 'Grilled Tilapia & Chips',
-          price: 12.50,
-          imagePath:
-              'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500',
-          description:
-              'Freshly caught grilled tilapia fish served with seasoned potato chips.',
-          category: 'Continental • Seafood',
         ),
       ],
     ),
@@ -159,9 +259,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _openAIAssistant(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => const AIAssistantSheet(),
+    );
+  }
+
+  Widget _buildImageFallback(Color brandPurple) {
+    return Container(
+      height: 85,
+      color: brandPurple.withValues(alpha: 0.1),
+      child: Icon(Icons.fastfood, color: brandPurple),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final currentBanner = _banners[_bannerIndex];
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDarkMode = themeProvider.themeMode == ThemeMode.dark ||
+        (themeProvider.themeMode == ThemeMode.system &&
+            MediaQuery.of(context).platformBrightness == Brightness.dark);
 
     return Scaffold(
       extendBody: true,
@@ -172,29 +294,58 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar
+              // Top Bar with Borderless Flag Selector, Functional Theme Toggle, Cart & Notifications
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    "Lagos, NG",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: brandPurple,
+                  GestureDetector(
+                    onTap: () => _showCountrySelector(context),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_selectedFlag, style: const TextStyle(fontSize: 22)),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: brandPurple),
+                      ],
                     ),
                   ),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Functional Theme Toggle Button
+                      IconButton(
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        icon: Icon(
+                          isDarkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                          color: brandPurple,
+                          size: 24,
+                        ),
+                        onPressed: () {
+                          // Toggle between Light and Dark mode
+                          ThemeMode newMode = isDarkMode ? ThemeMode.light : ThemeMode.dark;
+                          themeProvider.setThemeMode(newMode);
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("Theme changed to ${newMode == ThemeMode.dark ? 'Dark' : 'Light'} mode"),
+                              duration: const Duration(seconds: 1),
+                              backgroundColor: brandPurple,
+                            ),
+                          );
+                        },
+                      ),
                       Consumer<CartProvider>(
                         builder: (context, cart, child) {
                           return Stack(
                             children: [
                               IconButton(
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
                                 icon: const Icon(
                                   Icons.shopping_bag_outlined,
                                   color: brandPurple,
-                                  size: 26,
+                                  size: 25,
                                 ),
                                 onPressed: () {
                                   Navigator.push(
@@ -208,9 +359,9 @@ class _HomePageState extends State<HomePage> {
                               if (cart.itemCount > 0)
                                 Positioned(
                                   right: 4,
-                                  top: 4,
+                                  top: 2,
                                   child: Container(
-                                    padding: const EdgeInsets.all(4),
+                                    padding: const EdgeInsets.all(3),
                                     decoration: const BoxDecoration(
                                       color: Colors.red,
                                       shape: BoxShape.circle,
@@ -219,7 +370,7 @@ class _HomePageState extends State<HomePage> {
                                       '${cart.itemCount}',
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 10,
+                                        fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -229,11 +380,16 @@ class _HomePageState extends State<HomePage> {
                           );
                         },
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.notifications_none_rounded,
-                        color: brandPurple,
-                        size: 26,
+                      const SizedBox(width: 2),
+                      IconButton(
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.only(left: 6),
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: brandPurple,
+                          size: 25,
+                        ),
+                        onPressed: () {},
                       ),
                     ],
                   ),
@@ -270,7 +426,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        "Search meals or restaurants...",
+                        "Search meals or restaurants in $_selectedCountry...",
                         style: TextStyle(
                           color: brandPurple.withValues(alpha: 0.5),
                           fontSize: 14,
@@ -283,69 +439,136 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 20),
 
-              // Banner Card
-              Container(
-                width: double.infinity,
-                height: 140,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  image: const DecorationImage(
-                    image: AssetImage("assets/imagethirteen.jpg"),
-                    fit: BoxFit.cover,
-                  ),
-                ),
+              // Rotating Fresh Picks Banner (Clean title without country prefix)
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 600),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  key: ValueKey<int>(_bannerIndex),
+                  width: double.infinity,
+                  height: 140,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.75),
-                        Colors.transparent,
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
+                    image: DecorationImage(
+                      image: AssetImage(currentBanner['image']!),
+                      fit: BoxFit.cover,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        "This week's fresh picks",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.black.withValues(alpha: 0.75),
+                          Colors.transparent,
+                        ],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        "100% organic, delivered\nwithin 15mins",
-                        style: TextStyle(color: Colors.white70, fontSize: 11),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Text(currentBanner['flag']!, style: const TextStyle(fontSize: 15)),
+                            const SizedBox(width: 6),
+                            Text(
+                              currentBanner['title']!,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF332927),
-                          borderRadius: BorderRadius.circular(12),
+                        const SizedBox(height: 4),
+                        Text(
+                          currentBanner['subtitle']!,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11),
                         ),
-                        child: const Text(
-                          "Shop Now",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF332927),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            "Shop Now",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
+              ),
+
+              const SizedBox(height: 22),
+
+              // Categories Header with Sector Dropdown (FOOD, MEDICAL, etc.)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "CATEGORIES",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedSector,
+                      icon: const Icon(Icons.arrow_drop_down, color: brandPurple),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: brandPurple),
+                      items: _sectors.map((String sector) {
+                        return DropdownMenuItem<String>(
+                          value: sector,
+                          child: Text(sector.toUpperCase()),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        if (newValue != null) {
+                          setState(() {
+                            _selectedSector = newValue;
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              // Categories Grid
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: appCategories.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.0,
+                ),
+                itemBuilder: (context, index) {
+                  final cat = appCategories[index];
+                  return _buildCategoryTile(context, cat);
+                },
               ),
 
               const SizedBox(height: 22),
@@ -355,7 +578,7 @@ class _HomePageState extends State<HomePage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Restaurants Near You",
+                    "Restaurants in $_selectedCountry",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -409,8 +632,7 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                VendorDetailScreen(restaurant: restaurant),
+                            builder: (_) => VendorDetailScreen(restaurant: restaurant),
                           ),
                         );
                       },
@@ -559,7 +781,7 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 12),
 
-              // Dynamic Products List - restricted to exactly 7 items
+              // Redesigned Available Meals Section (Modern Horizontal Cards)
               FutureBuilder<List<FoodItem>>(
                 future: ProductService.fetchProducts(),
                 builder: (context, snapshot) {
@@ -594,141 +816,106 @@ class _HomePageState extends State<HomePage> {
                     );
                   }
 
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: products.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = products[index];
-                      return GestureDetector(
-                        onTap: () => _showFoodDetails(context, item),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: brandPurple.withValues(alpha: 0.3),
-                              width: 1,
+                  return SizedBox(
+                    height: 215,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: products.length,
+                      itemBuilder: (context, index) {
+                        final item = products[index];
+                        return GestureDetector(
+                          onTap: () => _showFoodDetails(context, item),
+                          child: Container(
+                            width: 155,
+                            margin: const EdgeInsets.only(right: 14),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: brandPurple.withValues(alpha: 0.25),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.04),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: SizedBox(
-                                  width: 85,
-                                  height: 85,
-                                  child: item.imagePath.startsWith('http')
-                                      ? Image.network(
-                                          item.imagePath,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (ctx, err, stack) =>
-                                              _buildImageFallback(brandPurple),
-                                        )
-                                      : Image.asset(
-                                          item.imagePath.isNotEmpty
-                                              ? item.imagePath
-                                              : "assets/imageseven.jpg",
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (ctx, err, stack) =>
-                                              _buildImageFallback(brandPurple),
-                                        ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                                  child: SizedBox(
+                                    height: 110,
+                                    width: double.infinity,
+                                    child: item.imagePath.startsWith('http')
+                                        ? Image.network(
+                                            item.imagePath,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
+                                          )
+                                        : Image.asset(
+                                            item.imagePath.isNotEmpty ? item.imagePath : "assets/imageseven.jpg",
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
+                                          ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurface,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    if (item.description.isNotEmpty)
-                                      Text(
-                                        item.description,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey.shade500,
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          item.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "\$${item.price.toStringAsFixed(2)}",
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        color: brandPurple,
-                                      ),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              _formatPrice(item.price),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                                color: brandPurple,
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: BoxDecoration(
+                                                color: brandPurple.withValues(alpha: 0.1),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.add,
+                                                size: 16,
+                                                color: brandPurple,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: brandPurple,
-                                size: 24,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   );
-                },
-              ),
-
-              const SizedBox(height: 22),
-
-              // Categories Section Header
-              Text(
-                "Categories",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Categories Grid
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: appCategories.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 1.0,
-                ),
-                itemBuilder: (context, index) {
-                  final cat = appCategories[index];
-                  return _buildCategoryTile(context, cat);
                 },
               ),
 
@@ -736,6 +923,24 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
+      ),
+      // Bouncing AI Assistant Button
+      floatingActionButton: AnimatedBuilder(
+        animation: _bounceAnimation,
+        builder: (context, child) {
+          return Transform.translate(
+            offset: Offset(0, _bounceAnimation.value),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 70.0),
+              child: FloatingActionButton(
+                onPressed: () => _openAIAssistant(context),
+                backgroundColor: brandPurple,
+                elevation: 4,
+                child: const Icon(Icons.smart_toy_rounded, color: Colors.white, size: 26),
+              ),
+            ),
+          );
+        },
       ),
       bottomNavigationBar: const FloatingNavBar(selectedIndex: 0),
     );
@@ -774,7 +979,7 @@ class _HomePageState extends State<HomePage> {
                   fit: BoxFit.cover,
                   errorBuilder: (ctx, err, stack) => Container(
                     color: Colors.grey.shade300,
-                    child: const Icon(Icons.fastfood, color: Colors.grey),
+                    child: const Icon(Icons.category, color: Colors.grey),
                   ),
                 ),
                 Container(
@@ -782,43 +987,33 @@ class _HomePageState extends State<HomePage> {
                     gradient: LinearGradient(
                       colors: [
                         Colors.transparent,
-                        Colors.black.withValues(alpha: 0.75),
+                        Colors.black.withValues(alpha: 0.7),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
                   ),
                 ),
-                Positioned(
-                  bottom: 8,
-                  left: 6,
-                  right: 6,
-                  child: Text(
-                    cat.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Text(
+                      cat.name ?? '',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildImageFallback(Color brandPurple) {
-    return Container(
-      color: brandPurple.withValues(alpha: 0.1),
-      child: Center(
-        child: Icon(Icons.fastfood_outlined, color: brandPurple, size: 30),
       ),
     );
   }
