@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
 import 'package:dingo/screens/cart/cartscreen.dart';
 import 'package:dingo/screens/home/category_detail_screen.dart';
+import 'package:dingo/screens/notifications/notifications_screen.dart';
 import 'package:dingo/vendor/vendor_detail_screen.dart';
 import 'package:dingo/vendor/restaurant_discovery_screen.dart';
 import 'package:dingo/providers/cart_provider.dart';
@@ -14,6 +17,16 @@ import 'package:dingo/widgets/food_details_sheet.dart';
 import 'package:dingo/widgets/ai_assistant_sheet.dart';
 import 'package:dingo/services/product_service.dart';
 import 'package:dingo/widgets/floating_nav_bar.dart';
+
+// Import your new modular service screens
+import 'services/grocery_service_screen.dart';
+import 'services/shops_service_screen.dart';
+import 'services/pharmacy_service_screen.dart';
+import 'services/beauty_service_screen.dart';
+import 'services/package_delivery_screen.dart';
+import 'services/party_order_screen.dart';
+
+
 import 'dart:async';
 
 class HomePage extends StatefulWidget {
@@ -25,16 +38,42 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
   // Localization State (Countries only)
-  String _selectedCountry = 'Nigeria';
-  String _selectedFlag = '🇳🇬';
-  String _currencySymbol = '₦';
-  double _currencyRate = 1200.0;
+  final String _selectedCountry = 'Nigeria';
+  final String _selectedFlag = '🇳🇬';
+  final String _currencySymbol = '₦';
+  final double _currencyRate = 1200.0;
 
-  // Main Sector & Sub Category State
-  String _selectedSector = 'Food & Groceries';
-  final List<String> _sectors = ['Food & Groceries', 'Medical & Pharmacy', 'Express Logistics'];
+  // Glovo-style Location State Variables
+  String _currentAddress = "Detecting location...";
+  bool _isLoadingLocation = true;
 
-  // Banner rotation timer (Clean copy without country prefixes)
+  // Standalone Services List
+  String _selectedService = 'Food';
+  final List<Map<String, dynamic>> _services = [
+    {'name': 'Food', 'icon': Icons.fastfood_rounded},
+    {'name': 'Groceries', 'icon': Icons.local_grocery_store_rounded},
+    {'name': 'Shops', 'icon': Icons.storefront_rounded},
+    {'name': 'Pharmacy', 'icon': Icons.local_pharmacy_rounded},
+    {'name': 'Beauty', 'icon': Icons.spa_rounded},
+    {'name': 'Package Delivery', 'icon': Icons.local_shipping_rounded},
+    {'name': 'Party Order', 'icon': Icons.celebration_rounded},
+  ];
+
+  // Page Controllers for precise snap & interactive dot-tapping
+  final PageController _servicesPageController = PageController(viewportFraction: 0.38);
+  final PageController _restaurantsPageController = PageController(viewportFraction: 0.75);
+  final PageController _mealsPageController = PageController(viewportFraction: 0.48);
+
+  int _servicesCurrentIndex = 0;
+  int _restaurantsCurrentIndex = 0;
+  int _mealsCurrentIndex = 0;
+
+  // Live Search State
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  bool _isSearching = false;
+
+  // Banner rotation timer & indicator
   late Timer _bannerTimer;
   int _bannerIndex = 0;
   final List<Map<String, String>> _banners = [
@@ -68,7 +107,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    // Setup Banner Auto-scroll
+    _determineUserLocation(); // Automatically fetch location on start
+
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (mounted) {
         setState(() {
@@ -77,7 +117,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       }
     });
 
-    // Setup Bouncing AI Button
     _bounceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -88,20 +127,92 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
+  /// Automatically fetches device coordinates and resolves the street/city name (Glovo style)
+  Future<void> _determineUserLocation() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    try {
+      serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        setState(() {
+          _currentAddress = "Location disabled";
+          _isLoadingLocation = false;
+        });
+        return;
+      }
+
+      permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          setState(() {
+            _currentAddress = "Permission denied";
+            _isLoadingLocation = false;
+          });
+          return;
+        }
+      }
+      
+      if (permission == LocationPermission.deniedForever) {
+        setState(() {
+          _currentAddress = "Location restricted";
+          _isLoadingLocation = false;
+        });
+        return;
+      }
+
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        Placemark place = placemarks[0];
+        setState(() {
+          String? street = place.street;
+          String? thoroughfare = place.thoroughfare;
+          String? subLocality = place.subLocality;
+          String? locality = place.locality;
+
+          if (street != null && street.isNotEmpty) {
+            _currentAddress = street;
+          } else if (thoroughfare != null && thoroughfare.isNotEmpty) {
+            _currentAddress = thoroughfare;
+          } else if (subLocality != null && subLocality.isNotEmpty) {
+            _currentAddress = subLocality;
+          } else {
+            _currentAddress = locality ?? 'Current Location';
+          }
+
+          if (locality != null && locality.isNotEmpty && _currentAddress != locality) {
+            _currentAddress = "$_currentAddress, $locality";
+          }
+
+          _isLoadingLocation = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _currentAddress = "Ikorodu, Lagos"; // Fallback default
+        _isLoadingLocation = false;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _bannerTimer.cancel();
     _bounceController.dispose();
+    _searchController.dispose();
+    _servicesPageController.dispose();
+    _restaurantsPageController.dispose();
+    _mealsPageController.dispose();
     super.dispose();
-  }
-
-  void _updateLocation(String country, String flag, String symbol, double rate) {
-    setState(() {
-      _selectedCountry = country;
-      _selectedFlag = flag;
-      _currencySymbol = symbol;
-      _currencyRate = rate;
-    });
   }
 
   String _formatPrice(double baseUsdPrice) {
@@ -113,64 +224,46 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
   }
 
-  // Borderless Flag-Only Country Selector Dropdown
-  void _showCountrySelector(BuildContext context) {
-    final List<Map<String, dynamic>> countries = [
-      {'country': 'Nigeria', 'flag': '🇳🇬', 'symbol': '₦', 'rate': 1200.0},
-      {'country': 'France', 'flag': '🇫🇷', 'symbol': '€', 'rate': 0.92},
-      {'country': 'Italy', 'flag': '🇮🇹', 'symbol': '€', 'rate': 0.92},
-      {'country': 'Spain', 'flag': '🇪🇸', 'symbol': '€', 'rate': 0.92},
-      {'country': 'United Kingdom', 'flag': '🇬🇧', 'symbol': '£', 'rate': 0.78},
-      {'country': 'United States', 'flag': '🇺🇸', 'symbol': '\$', 'rate': 1.0},
-    ];
+  /// Specialized routing for Explore Services tiles linking to newly created modular files
+  void _navigateToServicePage(String serviceName) {
+    setState(() {
+      _selectedService = serviceName;
+    });
 
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "Choose Your Country",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 14),
-              ListView.builder(
-                shrinkWrap: true,
-                itemCount: countries.length,
-                itemBuilder: (context, index) {
-                  final c = countries[index];
-                  return Material(
-                    color: Colors.transparent,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Text(c['flag'], style: const TextStyle(fontSize: 22)),
-                      title: Text(c['country'], style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                      trailing: _selectedCountry == c['country']
-                          ? const Icon(Icons.check_circle, color: Color(0xFF8B68F0), size: 20)
-                          : null,
-                      onTap: () {
-                        _updateLocation(c['country'], c['flag'], c['symbol'], c['rate']);
-                        Navigator.pop(context);
-                      },
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    Widget destinationScreen;
+
+    switch (serviceName) {
+      case 'Food':
+        destinationScreen = const RestaurantDiscoveryScreen();
+        break;
+      case 'Groceries':
+        destinationScreen = GroceryServiceScreen();
+        break;
+      case 'Shops':
+        destinationScreen = ShopsServiceScreen();
+        break;
+      case 'Pharmacy':
+        destinationScreen = PharmacyServiceScreen();
+        break;
+      case 'Beauty':
+        destinationScreen = BeautyServiceScreen();
+        break;
+      case 'Package Delivery':
+        destinationScreen = const PackageDeliveryScreen();
+        break;
+      case 'Party Order':
+        destinationScreen = const PartyOrderScreen();
+        break;
+      default:
+        destinationScreen = const RestaurantDiscoveryScreen();
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => destinationScreen),
     );
   }
 
-  // Define nearby restaurants list at state level with rich fallback content
   final List<Restaurant> nearbyRestaurants = [
     Restaurant(
       id: '1',
@@ -179,16 +272,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       category: 'Fast Food • Chicken',
       rating: 4.5,
       deliveryTime: '20-30 mins',
-      menu: [
-        FoodItem(
-          id: 'm1',
-          name: 'Zinger Burger Meal',
-          price: 6.50,
-          imagePath: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
-          description: 'Spicy crunchy fillet burger with fries and drink.',
-          category: 'Fast Food • Chicken',
-        ),
-      ],
+      menu: [],
     ),
     Restaurant(
       id: '2',
@@ -197,16 +281,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       category: 'Local & Continental',
       rating: 4.3,
       deliveryTime: '25-40 mins',
-      menu: [
-        FoodItem(
-          id: 'm3',
-          name: 'Jollof Rice & Turkey',
-          price: 5.00,
-          imagePath: 'https://images.unsplash.com/photo-1594998893017-36147fc3e01a?w=500',
-          description: 'Smoky party jollof rice served with fried plantain.',
-          category: 'Local & Continental',
-        ),
-      ],
+      menu: [],
     ),
     Restaurant(
       id: '3',
@@ -215,16 +290,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       category: 'Nigerian • Grill',
       rating: 4.7,
       deliveryTime: '15-25 mins',
-      menu: [
-        FoodItem(
-          id: 'm4',
-          name: 'Ofada Rice & Special Sauce',
-          price: 7.20,
-          imagePath: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-          description: 'Native ofada rice served with assorted meats and designer stew.',
-          category: 'Nigerian • Grill',
-        ),
-      ],
+      menu: [],
     ),
   ];
 
@@ -276,6 +342,29 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
+  /// Interactive Tappable Dot Indicator
+  Widget _buildTappableDotIndicator(int itemCount, int currentIndex, Color activeColor, Function(int) onTapDot) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(itemCount, (index) {
+        return GestureDetector(
+          onTap: () => onTapDot(index),
+          child: Container(
+            width: currentIndex == index ? 16 : 6,
+            height: 6,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              color: currentIndex == index
+                  ? activeColor
+                  : activeColor.withValues(alpha: 0.25),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
@@ -294,25 +383,63 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar with Borderless Flag Selector, Functional Theme Toggle, Cart & Notifications
+              // Top Bar with Flexible Location Header & Actions
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: () => _showCountrySelector(context),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_selectedFlag, style: const TextStyle(fontSize: 22)),
-                        const SizedBox(width: 2),
-                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: brandPurple),
-                      ],
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() => _isLoadingLocation = true);
+                        _determineUserLocation(); // Re-detect location on tap
+                      },
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_on_rounded, color: brandPurple, size: 22),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Delivering to",
+                                  style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500),
+                                ),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        _currentAddress,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    if (_isLoadingLocation)
+                                      const SizedBox(
+                                        width: 10,
+                                        height: 10,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: brandPurple),
+                                      )
+                                    else
+                                      const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: brandPurple),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Functional Theme Toggle Button
                       IconButton(
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -322,17 +449,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           size: 24,
                         ),
                         onPressed: () {
-                          // Toggle between Light and Dark mode
                           ThemeMode newMode = isDarkMode ? ThemeMode.light : ThemeMode.dark;
                           themeProvider.setThemeMode(newMode);
-                          ScaffoldMessenger.of(context).clearSnackBars();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text("Theme changed to ${newMode == ThemeMode.dark ? 'Dark' : 'Light'} mode"),
-                              duration: const Duration(seconds: 1),
-                              backgroundColor: brandPurple,
-                            ),
-                          );
                         },
                       ),
                       Consumer<CartProvider>(
@@ -389,7 +507,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           color: brandPurple,
                           size: 25,
                         ),
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -398,48 +523,139 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
               const SizedBox(height: 16),
 
-              // Search Bar Trigger
-              GestureDetector(
-                onTap: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const DashboardScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  height: 46,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: brandPurple.withValues(alpha: 0.5),
-                    ),
+              // Instant Live Search Bar linked to Product Catalog
+              Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: brandPurple.withValues(alpha: 0.5),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.search,
-                        color: brandPurple.withValues(alpha: 0.6),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Search meals or restaurants in $_selectedCountry...",
-                        style: TextStyle(
-                          color: brandPurple.withValues(alpha: 0.5),
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
+                  color: Theme.of(context).cardColor,
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value.trim().toLowerCase();
+                      _isSearching = _searchQuery.isNotEmpty;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: "Search meals or categories...",
+                    hintStyle: TextStyle(
+                      color: brandPurple.withValues(alpha: 0.5),
+                      fontSize: 14,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: brandPurple.withValues(alpha: 0.6),
+                      size: 20,
+                    ),
+                    suffixIcon: _isSearching
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+                            onPressed: () {
+                              setState(() {
+                                _searchController.clear();
+                                _searchQuery = '';
+                                _isSearching = false;
+                              });
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
 
               const SizedBox(height: 20),
 
-              // Rotating Fresh Picks Banner (Clean title without country prefix)
+              // Live Search Results Stream
+              if (_isSearching) ...[
+                const Text(
+                  "SEARCH RESULTS",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FutureBuilder<List<FoodItem>>(
+                  future: ProductService.fetchProducts(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator(color: brandPurple));
+                    }
+
+                    final allProducts = snapshot.data ?? [];
+                    final matchedProducts = allProducts.where((item) {
+                      return item.name.toLowerCase().contains(_searchQuery) ||
+                          item.category.toLowerCase().contains(_searchQuery) ||
+                          item.description.toLowerCase().contains(_searchQuery);
+                    }).toList();
+
+                    if (matchedProducts.isEmpty) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        alignment: Alignment.center,
+                        child: Text(
+                          "No results found for '$_searchQuery'",
+                          style: const TextStyle(color: Colors.grey, fontSize: 13),
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: matchedProducts.length,
+                      itemBuilder: (context, index) {
+                        final food = matchedProducts[index];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: brandPurple.withValues(alpha: 0.2)),
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                food.imagePath.startsWith('http') ? food.imagePath : '',
+                                width: 45,
+                                height: 45,
+                                fit: BoxFit.cover,
+                                errorBuilder: (c, e, s) => Image.asset(
+                                  food.imagePath.isNotEmpty && !food.imagePath.startsWith('http')
+                                      ? food.imagePath
+                                      : 'assets/imageseven.jpg',
+                                  width: 45,
+                                  height: 45,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                            title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            subtitle: Text('${food.category} • ${_formatPrice(food.price)}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                            trailing: const Icon(Icons.chevron_right, size: 18, color: brandPurple),
+                            onTap: () => _showFoodDetails(context, food),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 24),
+              ],
+
+              // Rotating Fresh Picks Banner
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 600),
                 child: Container(
@@ -514,47 +730,109 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 ),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 8),
 
-              // Categories Header with Sector Dropdown (FOOD, MEDICAL, etc.)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    "CATEGORIES",
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedSector,
-                      icon: const Icon(Icons.arrow_drop_down, color: brandPurple),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: brandPurple),
-                      items: _sectors.map((String sector) {
-                        return DropdownMenuItem<String>(
-                          value: sector,
-                          child: Text(sector.toUpperCase()),
-                        );
-                      }).toList(),
-                      onChanged: (String? newValue) {
-                        if (newValue != null) {
-                          setState(() {
-                            _selectedSector = newValue;
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                ],
+              // Banner Indicator Dots (Tappable)
+              _buildTappableDotIndicator(_banners.length, _bannerIndex, brandPurple, (index) {
+                setState(() => _bannerIndex = index);
+              }),
+
+              const SizedBox(height: 18),
+
+              // Dedicated Services Section
+              const Text(
+                "EXPLORE SERVICES",
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                  color: Colors.grey,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              SizedBox(
+                height: 90,
+                child: PageView.builder(
+                  controller: _servicesPageController,
+                  padEnds: false,
+                  onPageChanged: (index) => setState(() => _servicesCurrentIndex = index),
+                  itemCount: _services.length,
+                  itemBuilder: (context, index) {
+                    final service = _services[index];
+                    final isSelected = _selectedService == service['name'];
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12.0),
+                      child: GestureDetector(
+                        onTap: () => _navigateToServicePage(service['name']),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: isSelected ? brandPurple : (isDarkMode ? const Color(0xFF1E1E1E) : Colors.white),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected ? brandPurple : brandPurple.withValues(alpha: 0.2),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 6,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                service['icon'],
+                                color: isSelected ? Colors.white : brandPurple,
+                                size: 26,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                service['name'],
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildTappableDotIndicator(_services.length, _servicesCurrentIndex, brandPurple, (index) {
+                _servicesPageController.animateToPage(
+                  index,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
+              }),
+
+              const SizedBox(height: 18),
+
+              // Categories Grid Header
+              const Text(
+                "CATEGORIES",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                  color: Colors.grey,
+                ),
               ),
 
               const SizedBox(height: 10),
 
-              // Categories Grid
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -578,7 +856,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Restaurants in $_selectedCountry",
+                    "Restaurants near you",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -616,125 +894,134 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 ],
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // Horizontal Restaurants List
               SizedBox(
                 height: 160,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+                child: PageView.builder(
+                  controller: _restaurantsPageController,
+                  padEnds: false,
+                  onPageChanged: (index) => setState(() => _restaurantsCurrentIndex = index),
                   itemCount: nearbyRestaurants.length,
                   itemBuilder: (context, index) {
                     final restaurant = nearbyRestaurants[index];
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => VendorDetailScreen(restaurant: restaurant),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: 220,
-                        margin: const EdgeInsets.only(right: 12),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: brandPurple.withValues(alpha: 0.3),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12.0),
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => VendorDetailScreen(restaurant: restaurant),
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(15),
+                          );
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: brandPurple.withValues(alpha: 0.3),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
                               ),
-                              child: Image.network(
-                                restaurant.imageUrl,
-                                height: 95,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                                errorBuilder: (ctx, err, stack) => Container(
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(15),
+                                ),
+                                child: Image.network(
+                                  restaurant.imageUrl,
                                   height: 95,
-                                  color: brandPurple.withValues(alpha: 0.1),
-                                  child: const Icon(
-                                    Icons.store,
-                                    color: brandPurple,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (ctx, err, stack) => Container(
+                                    height: 95,
+                                    color: brandPurple.withValues(alpha: 0.1),
+                                    child: const Icon(
+                                      Icons.store,
+                                      color: brandPurple,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    restaurant.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                              Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      restaurant.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.star,
-                                        color: Colors.amber,
-                                        size: 13,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        '${restaurant.rating}',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w500,
+                                    const SizedBox(height: 2),
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.star,
+                                          color: Colors.amber,
+                                          size: 13,
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      const Icon(
-                                        Icons.access_time,
-                                        color: Colors.grey,
-                                        size: 13,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        restaurant.deliveryTime,
-                                        style: const TextStyle(
-                                          fontSize: 11,
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          '${restaurant.rating}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          Icons.access_time,
                                           color: Colors.grey,
+                                          size: 13,
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          restaurant.deliveryTime,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );
                   },
                 ),
               ),
+              const SizedBox(height: 8),
+              _buildTappableDotIndicator(nearbyRestaurants.length, _restaurantsCurrentIndex, brandPurple, (index) {
+                _restaurantsPageController.animateToPage(
+                  index,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
+              }),
 
               const SizedBox(height: 22),
 
-              // Available Meals Header with View All navigation
+              // Available Meals Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -779,9 +1066,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 ],
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // Redesigned Available Meals Section (Modern Horizontal Cards)
+              // Available Meals PageView Cards
               FutureBuilder<List<FoodItem>>(
                 future: ProductService.fetchProducts(),
                 builder: (context, snapshot) {
@@ -790,16 +1077,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 24.0),
                         child: CircularProgressIndicator(color: brandPurple),
-                      ),
-                    );
-                  }
-
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16.0),
-                      child: Text(
-                        "Failed to load meals: ${snapshot.error}",
-                        style: const TextStyle(color: Colors.red),
                       ),
                     );
                   }
@@ -818,98 +1095,100 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
                   return SizedBox(
                     height: 215,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
+                    child: PageView.builder(
+                      controller: _mealsPageController,
+                      padEnds: false,
+                      onPageChanged: (index) => setState(() => _mealsCurrentIndex = index),
                       itemCount: products.length,
                       itemBuilder: (context, index) {
                         final item = products[index];
-                        return GestureDetector(
-                          onTap: () => _showFoodDetails(context, item),
-                          child: Container(
-                            width: 155,
-                            margin: const EdgeInsets.only(right: 14),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: brandPurple.withValues(alpha: 0.25),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 3),
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 12.0),
+                          child: GestureDetector(
+                            onTap: () => _showFoodDetails(context, item),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: brandPurple.withValues(alpha: 0.25),
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                                  child: SizedBox(
-                                    height: 110,
-                                    width: double.infinity,
-                                    child: item.imagePath.startsWith('http')
-                                        ? Image.network(
-                                            item.imagePath,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
-                                          )
-                                        : Image.asset(
-                                            item.imagePath.isNotEmpty ? item.imagePath : "assets/imageseven.jpg",
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
-                                          ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 3),
                                   ),
-                                ),
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              _formatPrice(item.price),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                                color: brandPurple,
-                                              ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                                    child: SizedBox(
+                                      height: 110,
+                                      width: double.infinity,
+                                      child: item.imagePath.startsWith('http')
+                                          ? Image.network(
+                                              item.imagePath,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
+                                            )
+                                          : Image.asset(
+                                              item.imagePath.isNotEmpty ? item.imagePath : "assets/imageseven.jpg",
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (ctx, err, stack) => _buildImageFallback(brandPurple),
                                             ),
-                                            Container(
-                                              padding: const EdgeInsets.all(4),
-                                              decoration: BoxDecoration(
-                                                color: brandPurple.withValues(alpha: 0.1),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(
-                                                Icons.add,
-                                                size: 16,
-                                                color: brandPurple,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            item.name,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                _formatPrice(item.price),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  color: brandPurple,
+                                                ),
+                                              ),
+                                              Container(
+                                                padding: const EdgeInsets.all(4),
+                                                decoration: BoxDecoration(
+                                                  color: brandPurple.withValues(alpha: 0.1),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.add,
+                                                  size: 16,
+                                                  color: brandPurple,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -918,13 +1197,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   );
                 },
               ),
+              const SizedBox(height: 8),
+              _buildTappableDotIndicator(7, _mealsCurrentIndex, brandPurple, (index) {
+                _mealsPageController.animateToPage(
+                  index,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                );
+              }),
 
               const SizedBox(height: 110),
             ],
           ),
         ),
       ),
-      // Bouncing AI Assistant Button
       floatingActionButton: AnimatedBuilder(
         animation: _bounceAnimation,
         builder: (context, child) {

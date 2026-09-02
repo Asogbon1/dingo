@@ -6,6 +6,7 @@ class FoodItem {
   final String imagePath;
   final String category;
   final double rating;
+  final String restaurantName; // <--- Added restaurant name property
 
   FoodItem({
     required this.id,
@@ -14,7 +15,9 @@ class FoodItem {
     required this.price,
     required this.imagePath,
     required this.category,
-    this.rating = 4.5, String? restaurantId,
+    this.rating = 4.5,
+    this.restaurantName = 'Dingo Store', // <--- Default fallback vendor name
+    String? restaurantId,
   });
 
   /// Converts [FoodItem] into a JSON Map
@@ -27,6 +30,7 @@ class FoodItem {
       'imagePath': imagePath,
       'category': category,
       'rating': rating,
+      'restaurantName': restaurantName,
     };
   }
 
@@ -40,6 +44,11 @@ class FoodItem {
       imagePath: json['imagePath'] as String? ?? 'assets/imageseven.jpg',
       category: json['category'] as String? ?? 'General',
       rating: double.tryParse((json['rating'] ?? 4.5).toString()) ?? 4.5,
+      // Safely check various possible keys for restaurant name in your database table
+      restaurantName: json['restaurantName'] as String? ??
+          json['restaurant_name'] as String? ??
+          json['store_name'] as String? ??
+          'Dingo Store',
     );
   }
 
