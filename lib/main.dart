@@ -7,8 +7,9 @@ import 'package:dingo/providers/theme_provider.dart';
 import 'package:dingo/screens/auth/signupscreen.dart';
 import 'package:dingo/screens/auth/loginscreen.dart';
 import 'package:dingo/screens/auth/restaurant_signup_screen.dart';
-import 'package:dingo/screens/auth/delivery_signup_screen.dart'; // Added Delivery Signup import
+import 'package:dingo/screens/auth/delivery_signup_screen.dart';
 import 'package:dingo/screens/home/dashboardscreen.dart';
+import 'package:dingo/screens/home/homepage.dart'; // 🔥 Import your true HomePage file here
 import 'package:dingo/screens/restaurant/restaurant_dashboard_screen.dart';
 import 'package:dingo/screens/admin/admin_dashboard_screen.dart';
 
@@ -21,6 +22,18 @@ void main() async {
     url: 'https://txojgwyazdudzfhuqvsu.supabase.co',
     anonKey: 'sb_publishable_yNh65aDQD8Mvs7CKk2YmAQ_hYGA6UUu',
   );
+
+  // When Google/Apple sign-in returns to the app via the deep link,
+  // restart at WelcomeScreen, which routes the user by role.
+  supabase.auth.onAuthStateChange.listen((data) {
+    if (data.event == AuthChangeEvent.signedIn && oauthSignInPending) {
+      oauthSignInPending = false;
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
+    }
+  });
 
   runApp(
     MultiProvider(
@@ -37,6 +50,12 @@ void main() async {
 // Global reference for easy database access
 final supabase = Supabase.instance.client;
 
+// Root navigator, used to route the user after an OAuth sign-in completes
+final navigatorKey = GlobalKey<NavigatorState>();
+
+// Set to true just before launching Google/Apple sign-in
+bool oauthSignInPending = false;
+
 class DingoApp extends StatelessWidget {
   const DingoApp({super.key});
 
@@ -46,6 +65,8 @@ class DingoApp extends StatelessWidget {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
     return MaterialApp(
+      navigatorKey: navigatorKey,
+      title: 'Dingo',
       debugShowCheckedModeBanner: false,
       themeMode: themeProvider.themeMode,
       theme: ThemeData(
@@ -133,10 +154,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           MaterialPageRoute(builder: (_) => const RestaurantDashboardScreen()),
         );
       } else {
-        // Regular customer, route to customer dashboard
+        // Regular customer, route straight to the actual Homepage instead of search/catalog!
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          MaterialPageRoute(builder: (_) => const HomePage()),
         );
       }
     } catch (e) {

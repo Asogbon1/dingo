@@ -111,6 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // Google OAuth Handler using Supabase
   Future<void> _handleGoogleSignIn() async {
     try {
+      oauthSignInPending = true;
       final res = await supabase.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: 'io.supabase.dingo://login-callback/',
@@ -137,6 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // Apple OAuth Handler using Supabase
   Future<void> _handleAppleSignIn() async {
     try {
+      oauthSignInPending = true;
       final res = await supabase.auth.signInWithOAuth(
         OAuthProvider.apple,
         redirectTo: 'io.supabase.dingo://login-callback/',

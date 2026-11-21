@@ -94,7 +94,8 @@ class _FoodDetailsSheetState extends State<FoodDetailsSheet> {
                 ),
               ),
               Text(
-                "\$${(widget.item.price * quantity).toStringAsFixed(2)}",
+                // 🔥 Updated to Naira with the 1200x conversion rate multiplier
+                "₦${(widget.item.price * quantity * 1200.0).toStringAsFixed(0)}",
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,

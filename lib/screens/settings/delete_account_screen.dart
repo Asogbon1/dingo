@@ -1,8 +1,33 @@
 // 6. delete_account_screen.dart
 import 'package:flutter/material.dart';
+import 'package:dingo/main.dart';
 
 class DeleteAccountScreen extends StatelessWidget {
   const DeleteAccountScreen({super.key});
+
+  /// Permanently deletes the signed-in user's account and data via the
+  /// `delete_my_account` Postgres function, then signs out.
+  Future<void> _deleteAccount(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await supabase.rpc('delete_my_account');
+      await supabase.auth.signOut();
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Your account has been deleted.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Could not delete account. Please try again or email samuelasogbon51@gmail.com. ($e)'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
 
   void _showConfirmDialog(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -29,9 +54,9 @@ class DeleteAccountScreen extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context); // Close dialog
-              // TODO: Implement actual backend account deletion & sign-out logic
+              await _deleteAccount(context);
             },
             child: const Text("Delete", style: TextStyle(color: Colors.white)),
           ),

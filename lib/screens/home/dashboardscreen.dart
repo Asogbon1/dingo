@@ -22,7 +22,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _selectedCategory = 'All';
 
   // Advanced Filter & Sort State variables
-  String _sortBy = 'Default'; // 'Default', 'Price: Low to High', 'Price: High to Low', 'Highest Rated'
+  String _sortBy = 'Default'; 
   double _minRating = 0.0;
   double _maxPrice = 100.0;
 
@@ -35,6 +35,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'Cosmetics',
     'Shops',
   ];
+
+  // 🔥 MASSIVE FALLBACK CATALOG TO ENSURE NO TAB IS EVER EMPTY
+  List<FoodItem> get _fallbackCatalogItems {
+    return [
+      // --- GROCERIES (10+ Items) ---
+      FoodItem(id: 'g1', name: 'Fresh Apples (1kg)', description: 'Crisp and sweet fresh organic apples.', price: 4.50, imagePath: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6fac6?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g2', name: 'Whole Wheat Bread', description: 'Freshly baked whole grain bread loaf.', price: 2.00, imagePath: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g3', name: 'Organic Eggs (1 Dozen)', description: 'Farm fresh large brown eggs.', price: 3.20, imagePath: 'https://images.unsplash.com/photo-1506976785307-8732eca9c2a9?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g4', name: 'Fresh Cow Milk (1L)', description: 'Pasteurized full cream milk.', price: 2.50, imagePath: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g5', name: 'Premium Rice (5kg)', description: 'Long grain parboiled rice bag.', price: 12.00, imagePath: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g6', name: 'Extra Virgin Olive Oil', description: 'Cold-pressed organic olive oil (500ml).', price: 8.50, imagePath: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g7', name: 'Ripe Bananas (1 Bunch)', description: 'Sweet and perfectly ripe yellow bananas.', price: 1.80, imagePath: 'https://images.unsplash.com/photo-1603833665858-e61d17a86224?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g8', name: 'Irish Potatoes (2kg)', description: 'Freshly harvested large potatoes.', price: 4.00, imagePath: 'https://images.unsplash.com/photo-1518977672816-c8610eb675c5?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g9', name: 'Frozen Chicken Breast', description: 'Boneless and skinless chicken breasts (1kg).', price: 7.50, imagePath: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g10', name: 'Cheddar Cheese Block', description: 'Aged sharp cheddar cheese (400g).', price: 5.50, imagePath: 'https://images.unsplash.com/photo-1618164435735-414d33f66c04?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+      FoodItem(id: 'g11', name: 'Fresh Carrots', description: 'Crunchy organic carrots (1kg).', price: 2.20, imagePath: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=600&q=80', category: 'Groceries'),
+
+      // --- PHARMACY (10+ Items) ---
+      FoodItem(id: 'p1', name: 'Paracetamol 500mg', description: 'Fast relief for headaches and pain (24 tablets).', price: 1.50, imagePath: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p2', name: 'Vitamin C 1000mg', description: 'Immune support effervescent tablets.', price: 4.00, imagePath: 'https://images.unsplash.com/photo-1577401239170-897942555fb3?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p3', name: 'Complete First Aid Kit', description: 'Essential medical supplies for emergencies.', price: 15.00, imagePath: 'https://images.unsplash.com/photo-1603398938378-e54eab446dde?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p4', name: 'Cough & Cold Syrup', description: 'Soothing relief for dry coughs and sore throats.', price: 5.50, imagePath: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p5', name: 'Ibuprofen 400mg', description: 'Anti-inflammatory pain relief capsules.', price: 2.80, imagePath: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p6', name: 'Allergy Relief Pills', description: 'Non-drowsy antihistamine tablets.', price: 6.00, imagePath: 'https://images.unsplash.com/photo-1550572017-edb3075c3fdd?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p7', name: 'Band-Aids (50 Pack)', description: 'Waterproof sterile adhesive bandages.', price: 3.50, imagePath: 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p8', name: 'Digital Thermometer', description: 'Fast reading clinical thermometer.', price: 8.99, imagePath: 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p9', name: 'Antiseptic Cream', description: 'Healing cream for minor cuts and burns.', price: 4.20, imagePath: 'https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p10', name: 'Hand Sanitizer Gel', description: 'Kills 99.9% of germs, with aloe vera (250ml).', price: 2.50, imagePath: 'https://images.unsplash.com/photo-1584483766114-2cea6facdf57?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+      FoodItem(id: 'p11', name: 'Omega-3 Fish Oil', description: 'Heart and brain health supplements (60 softgels).', price: 12.50, imagePath: 'https://images.unsplash.com/photo-1577401239170-897942555fb3?auto=format&fit=crop&w=600&q=80', category: 'Pharmacy'),
+
+      // --- COSMETICS (10+ Items) ---
+      FoodItem(id: 'c1', name: 'Matte Liquid Lipstick', description: 'Long-lasting vibrant red matte finish.', price: 12.00, imagePath: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c2', name: 'Hydrating Face Wash', description: 'Gentle foaming cleanser for all skin types.', price: 9.50, imagePath: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c3', name: 'SPF 50 Sunscreen', description: 'Broad spectrum lightweight daily protection.', price: 14.00, imagePath: 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c4', name: 'Daily Moisturizing Lotion', description: 'Rich shea butter body lotion for dry skin.', price: 8.00, imagePath: 'https://images.unsplash.com/photo-1608248593842-8021c6a1e3ac?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c5', name: 'Volumizing Mascara', description: 'Intense black waterproof mascara.', price: 11.50, imagePath: 'https://images.unsplash.com/photo-1596462502278-27bf85033e5a?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c6', name: 'Nude Eyeshadow Palette', description: '12 highly pigmented neutral shades.', price: 18.00, imagePath: 'https://images.unsplash.com/photo-1512496015851-a1c8488344e2?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c7', name: 'Micellar Makeup Remover', description: 'Cleanses and soothes skin without rinsing.', price: 7.50, imagePath: 'https://images.unsplash.com/photo-1629198688000-71f23e745b6e?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c8', name: 'Gel Nail Polish Set', description: 'Set of 4 vibrant gel polish colors.', price: 15.00, imagePath: 'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c9', name: 'Argan Hair Serum', description: 'Anti-frizz smoothing oil for shiny hair.', price: 10.00, imagePath: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+      FoodItem(id: 'c10', name: 'Vitamin C Glow Serum', description: 'Brightening facial serum with hyaluronic acid.', price: 22.00, imagePath: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80', category: 'Cosmetics'),
+
+      // --- SHOPS / GENERAL (10+ Items) ---
+      FoodItem(id: 's1', name: 'AA Alkaline Batteries', description: 'Long-lasting 4-pack batteries.', price: 4.00, imagePath: 'https://images.unsplash.com/photo-1611077543803-188b688d071a?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's2', name: 'Spiral Notepads (3-Pack)', description: 'A5 lined notebooks for work or school.', price: 6.50, imagePath: 'https://images.unsplash.com/photo-1531346878377-a541fa96be69?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's3', name: 'Black Ballpoint Pens', description: 'Smooth writing pens (Pack of 10).', price: 3.00, imagePath: 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's4', name: '3-Meter Extension Cord', description: 'Surge protector with 4 power outlets.', price: 12.00, imagePath: 'https://images.unsplash.com/photo-1558442074-3c19857bc1dc?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's5', name: 'Heavy Duty Super Glue', description: 'Bonds instantly to metal, plastic, and wood.', price: 2.50, imagePath: 'https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's6', name: 'Lemon Dishwashing Liquid', description: 'Tough on grease, gentle on hands (750ml).', price: 3.50, imagePath: 'https://images.unsplash.com/photo-1584820927498-cafe8c1c9695?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's7', name: 'Lavender Laundry Detergent', description: 'Liquid detergent for fresh clothes (2L).', price: 9.00, imagePath: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's8', name: '9W LED Light Bulbs', description: 'Energy-saving daylight white bulbs (2-Pack).', price: 5.50, imagePath: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's9', name: 'Heavy Duty Trash Bags', description: 'Large multi-purpose black bin bags (20 Count).', price: 4.80, imagePath: 'https://images.unsplash.com/photo-1605600659914-1e0e7a177254?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+      FoodItem(id: 's10', name: 'Soft Facial Tissues', description: 'Premium 2-ply tissue boxes (3-Pack).', price: 5.00, imagePath: 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?auto=format&fit=crop&w=600&q=80', category: 'Shops'),
+
+      // --- FOOD (10+ Additional Items just in case) ---
+      FoodItem(id: 'f1', name: 'Spicy Jollof Rice Combo', description: 'Authentic party jollof with fried plantain and grilled chicken.', price: 8.50, imagePath: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f2', name: 'Grilled Chicken & Chips', description: 'Crispy fries served with tender grilled chicken breast.', price: 9.00, imagePath: 'https://images.unsplash.com/photo-1598514982205-f36b96d1e8d4?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f3', name: 'Beef Suya Wrap', description: 'Spicy roasted beef wrapped in soft flatbread with veggies.', price: 6.00, imagePath: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f4', name: 'Pepper Soup & Bread', description: 'Hot and spicy assorted meat pepper soup.', price: 7.50, imagePath: 'https://images.unsplash.com/photo-1548943487-a2e4b43b3780?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f5', name: 'Pounded Yam & Egusi', description: 'Smooth pounded yam served with rich egusi soup.', price: 11.00, imagePath: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f6', name: 'Chicken Shawarma', description: 'Loaded shawarma with double sausage and chicken.', price: 5.50, imagePath: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f7', name: 'Margherita Pizza', description: 'Classic cheese and tomato pizza.', price: 12.00, imagePath: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f8', name: 'Spicy Fried Wings (12pcs)', description: 'Crispy chicken wings tossed in hot sauce.', price: 14.00, imagePath: 'https://images.unsplash.com/photo-1608039829572-78524f79c4c7?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f9', name: 'Seafood Pasta', description: 'Rich creamy pasta with shrimp and calamari.', price: 15.50, imagePath: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+      FoodItem(id: 'f10', name: 'Grilled Catfish', description: 'Whole spicy grilled catfish with plantains.', price: 18.00, imagePath: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80', category: 'Food'),
+    ];
+  }
 
   void _showFoodDetails(BuildContext context, FoodItem item) {
     showModalBottomSheet(
@@ -238,6 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     const Color brandPurple = Color(0xFF8B68F0);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       extendBody: false,
@@ -420,7 +488,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     );
                   }
 
-                  final allProducts = snapshot.data ?? [];
+                  // 🔥 COMBINE REAL DB ITEMS WITH OUR MASSIVE FALLBACK CATALOG
+                  final dbProducts = snapshot.data ?? [];
+                  final allProducts = [...dbProducts, ..._fallbackCatalogItems];
 
                   // Apply Category, Search, and Rating Filters
                   final filteredProducts = allProducts.where((item) {
@@ -478,6 +548,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         context,
                         food,
                         brandPurple,
+                        isDark,
                       );
                     },
                   );
@@ -496,6 +567,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     BuildContext context,
     FoodItem food,
     Color purpleColor,
+    bool isDark,
   ) {
     return GestureDetector(
       onTap: () => _showFoodDetails(context, food),
@@ -541,7 +613,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     child: Text(
-                      "\$${food.price.toStringAsFixed(2)}",
+                      "₦${(food.price * 1200.0).toStringAsFixed(0)}", 
                       style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -577,25 +649,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    food.restaurantName,
+                    food.restaurantName.isNotEmpty ? food.restaurantName : 'Dingo Store',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 9, color: purpleColor, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 4),
+                // 🔥 Dynamic text color for dark mode support
                 Text(
                   food.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   food.category,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isDark ? Colors.white60 : Colors.grey,
+                  ),
                 ),
               ],
             ),
