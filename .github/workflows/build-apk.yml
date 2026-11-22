@@ -1,0 +1,44 @@
+# Builds the Dingo APK on GitHub's servers on every push to main
+# and publishes it as the "Dingo latest build" release.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Optional: add a GEMINI_API_KEY repository secret to enable the AI chat
+      - name: Build release APK
+        run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: Dingo latest build
+          body: "Latest Dingo APK, built automatically from main (${{ github.sha }})."
+          prerelease: true
+          make_latest: false
+          files: build/app/outputs/flutter-apk/app-release.apk
