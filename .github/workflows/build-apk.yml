@@ -14,9 +14,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -31,7 +31,9 @@ jobs:
 
       # Optional: add a GEMINI_API_KEY repository secret to enable the AI chat
       - name: Build release APK
-        run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -o pipefail
+          flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }} 2>&1 | tee build.log
 
       - name: Publish APK
         uses: softprops/action-gh-release@v2
@@ -42,3 +44,19 @@ jobs:
           prerelease: true
           make_latest: false
           files: build/app/outputs/flutter-apk/app-release.apk
+
+      # If the build fails, show the errors on the run page and publish the full log
+      - name: Report build errors
+        if: failure()
+        run: |
+          grep -iE "error|failed|what went wrong|exception|missing class" build.log | grep -v "^WARNING" | head -40 | while IFS= read -r line; do echo "::error::${line}"; done
+      - name: Publish build log
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log
+          name: Dingo build log (last failure)
+          body: "Log of the last failed build (${{ github.sha }})."
+          prerelease: true
+          make_latest: false
+          files: build.log
